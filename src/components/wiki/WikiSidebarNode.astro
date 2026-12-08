@@ -1,0 +1,87 @@
+---
+import type { WikiTreeNode } from "@utils/wiki";
+import clsx from "clsx";
+
+interface Props {
+  nodes: WikiTreeNode[];
+  currentId: string;
+  depth?: number;
+}
+
+const { nodes, currentId, depth = 0 } = Astro.props;
+---
+
+<ul
+  class={clsx(
+    "space-y-0.5",
+    depth >= 2 && "ml-2.5 pl-2.5 border-l border-slate-200/80 mt-0.5"
+  )}
+>
+  {
+    nodes.map((node) => {
+      if (node.type === "doc") {
+        const isActive = node.id === currentId;
+        return (
+          <li>
+            <a
+              href={node.href}
+              aria-current={isActive ? "page" : undefined}
+              class={clsx(
+                "block rounded-md px-2.5 py-1 text-[13.5px] leading-5 transition-colors",
+                isActive
+                  ? "bg-primary-blue-light text-primary-blue-dark font-medium"
+                  : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+              )}
+            >
+              {node.title}
+            </a>
+          </li>
+        );
+      }
+
+      // 顶级分类直接作为紧凑分组标题，不额外缩进和画竖线
+      if (depth === 0) {
+        return (
+          <li class="pt-4 first:pt-0">
+            <div class="px-2.5 pb-1 text-xs font-semibold tracking-wide text-slate-400">
+              {node.label}
+            </div>
+            <Astro.self
+              nodes={node.children}
+              currentId={currentId}
+              depth={1}
+            />
+          </li>
+        );
+      }
+
+      // 二级及以下目录可折叠，仅有一层轻缩进
+      return (
+        <li>
+          <details open class="group">
+            <summary class="flex cursor-pointer list-none items-center justify-between rounded-md px-2.5 py-1 text-[13.5px] font-medium leading-5 text-slate-700 select-none transition-colors hover:bg-slate-100/80">
+              <span>{node.label}</span>
+              <svg
+                class="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-150 group-open:rotate-90"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </summary>
+            <Astro.self
+              nodes={node.children}
+              currentId={currentId}
+              depth={depth + 1}
+            />
+          </details>
+        </li>
+      );
+    })
+  }
+</ul>

@@ -9,13 +9,31 @@
     ],
     "playing": [
       {
+        "name": "时光餐厅",
+        "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4399360/e3a95298be01f1032783a0856d3d25ae6e029bad/header.jpg",
+        "url": "https://store.steampowered.com/app/4399360",
+        "hours": "343"
+      },
+      {
+        "name": "Battlefield™ 6",
+        "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2807960/c12d12ce3c7d217398d3fcad77427bfc9d57c570/header.jpg",
+        "url": "https://store.steampowered.com/app/2807960",
+        "hours": "47"
+      },
+      {
+        "name": "RimWorld",
+        "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/294100/76e0613b8197327299d5dbabb0a7fd7828a689a2/header.jpg",
+        "url": "https://store.steampowered.com/app/294100",
+        "hours": "132"
+      },
+      {
         "name": "Impostor Factory《影子工厂》",
-        "cover": "https://qcloud-cdn-static.lonepixel.cn/index/fav/games/Impostor_factory_cover.png",
+        "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1182620/header.jpg",
         "url": "https://store.steampowered.com/app/1182620/Impostor_Factory/"
       },
       {
         "name": "命运2",
-        "cover": "https://qcloud-cdn-static.lonepixel.cn/index/fav/games/destiny2.webp",
+        "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1085660/0ccf0dc0a8c4ec078db7ab99ddc820b2fa884441/header.jpg",
         "url": "https://store.steampowered.com/app/1085660/2/"
       },
       {
@@ -35,22 +53,17 @@
       },
       {
         "name": "cities:Skylines",
-        "cover": "https://qcloud-cdn-static.lonepixel.cn/index/fav/games/cityskyline.png",
+        "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/255710/header.jpg",
         "url": "https://store.steampowered.com/app/255710"
       },
       {
-        "name": "RimWorld",
-        "cover": "https://qcloud-cdn-static.lonepixel.cn/index/fav/games/rimworld.png",
-        "url": "https://store.steampowered.com/app/294100"
-      },
-      {
         "name": "Terraria",
-        "cover": "https://qcloud-cdn-static.lonepixel.cn/index/fav/games/terraria.png",
+        "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/header.jpg",
         "url": "https://store.steampowered.com/app/105600"
       },
       {
         "name": "stardew Valley",
-        "cover": "https://qcloud-cdn-static.lonepixel.cn/index/fav/games/stardewValley.png",
+        "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/header.jpg",
         "url": "https://store.steampowered.com/app/413150"
       }
     ],

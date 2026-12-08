@@ -1,0 +1,524 @@
+---
+---
+
+<div
+  class="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none"
+  data-pixel-stream-bg
+  aria-hidden="true"
+>
+  <canvas
+    data-pixel-stream-canvas
+    class="block h-full w-full"
+    style="image-rendering: pixelated; image-rendering: crisp-edges;"
+  ></canvas>
+</div>
+
+{/* 右下角轻巧材质 & 昼夜切换按钮组 */}
+<div class="fixed bottom-4 right-4 z-30 flex items-center gap-2">
+  <button
+    type="button"
+    data-surface-mode-btn
+    class="pixel-float-btn bg-white/95 hover:bg-white backdrop-blur-md px-2.5 py-1.5 text-xs font-mono font-medium text-slate-700 cursor-pointer"
+    aria-label="切换卡片磨砂或像素抖动材质"
+    title="对比毛玻璃 / 2×2 像素抖动纹理"
+  >
+    ◌ 磨砂
+  </button>
+  <button
+    type="button"
+    data-pixel-stream-theme-btn
+    class="pixel-float-btn bg-white/95 hover:bg-white backdrop-blur-md px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer"
+    aria-label="切换像素小溪昼夜配色"
+    title="切换白天 / 傍晚 / 夜晚"
+  >
+    ☀️ 白天
+  </button>
+</div>
+
+<script>
+  type TimeTheme = "day" | "sunset" | "night";
+
+  interface Palette {
+    label: string;
+    grassBg: string;
+    grassMid: string;
+    grassTufts: [string, string, string];
+    sand: string;
+    waterShallow: string;
+    waterMid: string;
+    waterDeep: string;
+    stoneDark: string;
+    stoneLight: string;
+    sparkle: string;
+    fishBody: string;
+    fishFin: string;
+    leafMain: string;
+    leafHi: string;
+    flowers: [string, string, string];
+    flowerStem: string;
+    darkUi: boolean;
+  }
+
+  // 全屏背景配色更柔和清淡，保证页面文字与卡片始终清晰舒适
+  const PALETTES: Record<TimeTheme, Palette> = {
+    day: {
+      label: "☀️ 白天",
+      grassBg: "#f5f9f4",
+      grassMid: "#e7f2e5",
+      grassTufts: ["#cce3c6", "#b8d7b2", "#d8ead3"],
+      sand: "#f2ede0",
+      waterShallow: "#c4e4f9",
+      waterMid: "#99ccf2",
+      waterDeep: "#7eb8e8",
+      stoneDark: "#6aa0d0",
+      stoneLight: "#a7d2f3",
+      sparkle: "rgba(255, 255, 255, 0.8)",
+      fishBody: "rgba(44, 88, 132, 0.52)",
+      fishFin: "rgba(44, 88, 132, 0.32)",
+      leafMain: "#62ae6f",
+      leafHi: "#96d89d",
+      flowers: ["#ffffff", "#fde047", "#fda4af"],
+      flowerStem: "#86bc80",
+      darkUi: false,
+    },
+    sunset: {
+      label: "🌇 傍晚",
+      grassBg: "#faf4ee",
+      grassMid: "#f0e3d6",
+      grassTufts: ["#dcc8b3", "#ccb39a", "#e6d7c7"],
+      sand: "#f3e3d3",
+      waterShallow: "#fbdcc4",
+      waterMid: "#edb4a7",
+      waterDeep: "#9eb2ce",
+      stoneDark: "#7989a3",
+      stoneLight: "#cec2d1",
+      sparkle: "rgba(255, 245, 224, 0.85)",
+      fishBody: "rgba(76, 65, 92, 0.48)",
+      fishFin: "rgba(76, 65, 92, 0.28)",
+      leafMain: "#bc8258",
+      leafHi: "#e2aa7a",
+      flowers: ["#fff7ed", "#fdba74", "#f9a8d4"],
+      flowerStem: "#a68e74",
+      darkUi: false,
+    },
+    night: {
+      label: "🌙 夜晚",
+      grassBg: "#1b2736",
+      grassMid: "#213144",
+      grassTufts: ["#293e55", "#314963", "#1e2d3f"],
+      sand: "#2f4052",
+      waterShallow: "#2f4d70",
+      waterMid: "#243f5e",
+      waterDeep: "#1a2f4a",
+      stoneDark: "#14243a",
+      stoneLight: "#36567a",
+      sparkle: "rgba(191, 219, 254, 0.65)",
+      fishBody: "rgba(10, 20, 34, 0.68)",
+      fishFin: "rgba(10, 20, 34, 0.42)",
+      leafMain: "#2f6b56",
+      leafHi: "#4c967a",
+      flowers: ["#cbd5e1", "#fef08a", "#f5d0fe"],
+      flowerStem: "#2b4a42",
+      darkUi: true,
+    },
+  };
+
+  const THEME_ORDER: TimeTheme[] = ["day", "sunset", "night"];
+
+  function getAutoTheme(): TimeTheme {
+    const h = new Date().getHours();
+    if (h >= 6 && h < 17) return "day";
+    if (h >= 17 && h < 20) return "sunset";
+    return "night";
+  }
+
+  function initFullScreenPixelStream() {
+    const bgWrap = document.querySelector<HTMLElement>("[data-pixel-stream-bg]");
+    const canvas = bgWrap?.querySelector<HTMLCanvasElement>("[data-pixel-stream-canvas]");
+    const themeBtn = document.querySelector<HTMLButtonElement>("[data-pixel-stream-theme-btn]");
+    if (!bgWrap || !canvas || !themeBtn) return;
+
+    const saved = window.sessionStorage.getItem("jipai-stream-theme") as TimeTheme | null;
+    let theme: TimeTheme =
+      saved && THEME_ORDER.includes(saved) ? saved : getAutoTheme();
+
+    function applyThemeUi() {
+      const p = PALETTES[theme];
+      document.documentElement.dataset.streamTheme = theme;
+      themeBtn!.textContent = p.label;
+
+      themeBtn!.className = p.darkUi
+        ? "pixel-float-btn bg-slate-900/90 hover:bg-slate-900 backdrop-blur-md px-3 py-1.5 text-xs font-medium text-slate-100 cursor-pointer"
+        : "pixel-float-btn bg-white/95 hover:bg-white backdrop-blur-md px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer";
+    }
+
+    const onThemeClick = (e: MouseEvent) => {
+      e.stopPropagation();
+      const idx = THEME_ORDER.indexOf(theme);
+      theme = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+      window.sessionStorage.setItem("jipai-stream-theme", theme);
+      applyThemeUi();
+    };
+    themeBtn.addEventListener("click", onThemeClick);
+
+    // 每颗逻辑像素固定 5x5 CSS px，保持清晰复古像素颗粒感且永不拉伸
+    const PIXEL_SIZE = 5;
+    let pxW = Math.max(80, Math.ceil(window.innerWidth / PIXEL_SIZE));
+    let pxH = Math.max(80, Math.ceil(window.innerHeight / PIXEL_SIZE));
+
+    const resize = () => {
+      pxW = Math.max(80, Math.ceil(window.innerWidth / PIXEL_SIZE));
+      pxH = Math.max(80, Math.ceil(window.innerHeight / PIXEL_SIZE));
+      canvas.width = pxW;
+      canvas.height = pxH;
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    // 固定河道：沿着画面左侧（约 16% 宽度处，窄屏移到右侧边缘留白处）自上而下优雅流淌
+    function riverCenterX(ny: number) {
+      const baseRatio = pxW < 150 ? 0.82 : 0.16;
+      const sway = Math.min(pxW * 0.045, 14);
+      return pxW * baseRatio + sway * Math.sin(ny * Math.PI * 1.85 + 0.3);
+    }
+
+    function riverHalfW(ny: number) {
+      const base = Math.max(12, Math.min(pxW * 0.068, 22));
+      return base + 2.2 * Math.sin(ny * Math.PI * 2.4);
+    }
+
+    // 确定性伪随机，resize 时草和花不会乱跳
+    function hash(n: number) {
+      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+
+    const grass = Array.from({ length: 140 }, (_, i) => ({
+      ny: hash(i * 3 + 1),
+      side: i % 2 === 0 ? -1 : 1,
+      // 紧邻两岸与散落全屏草地混合
+      nearBank: i < 80,
+      dist: 3 + Math.floor(hash(i * 3 + 2) * 18),
+      nx: hash(i * 3 + 5),
+      shade: (i % 3) as 0 | 1 | 2,
+    }));
+
+    const flowers = Array.from({ length: 34 }, (_, i) => ({
+      ny: hash(i * 7 + 11),
+      side: i % 2 === 0 ? -1 : 1,
+      nearBank: i < 24,
+      dist: 4 + Math.floor(hash(i * 7 + 13) * 16),
+      nx: hash(i * 7 + 17),
+      colorIdx: (i % 3) as 0 | 1 | 2,
+      phase: i * 1.37,
+    }));
+
+    const stones = [
+      { ny: 0.14, lane: -0.45, w: 5, h: 3 },
+      { ny: 0.33, lane: 0.38, w: 6, h: 3 },
+      { ny: 0.54, lane: -0.32, w: 5, h: 3 },
+      { ny: 0.74, lane: 0.42, w: 6, h: 4 },
+      { ny: 0.9, lane: -0.25, w: 4, h: 3 },
+    ];
+
+    const sparkles = Array.from({ length: 38 }, (_, i) => ({
+      ny: hash(i * 11 + 1),
+      lane: -0.72 + hash(i * 11 + 2) * 1.44,
+      len: 2 + (i % 4),
+      speed: 0.045 + (i % 3) * 0.018,
+    }));
+
+    const leaves = [
+      { ny: 0.15, lane: -0.28, speed: 0.032 },
+      { ny: 0.52, lane: 0.25, speed: 0.026 },
+      { ny: 0.84, lane: -0.1, speed: 0.03 },
+    ];
+
+    interface Fish {
+      ny: number;
+      lane: number;
+      dir: 1 | -1;
+      baseSpeed: number;
+      boost: number;
+      phase: number;
+    }
+
+    const fishes: Fish[] = [
+      { ny: 0.2, lane: -0.24, dir: 1, baseSpeed: 0.036, boost: 0, phase: 0 },
+      { ny: 0.55, lane: 0.28, dir: -1, baseSpeed: 0.03, boost: 0, phase: 2.1 },
+      { ny: 0.82, lane: 0.02, dir: 1, baseSpeed: 0.04, boost: 0, phase: 4.3 },
+    ];
+
+    const fireflies = Array.from({ length: 24 }, (_, i) => ({
+      ny: hash(i * 13 + 3),
+      side: i % 2 === 0 ? -1 : 1,
+      dist: 4 + Math.floor(hash(i * 13 + 5) * 26),
+      phase: i * 1.9,
+    }));
+
+    const ripples: { x: number; y: number; birth: number }[] = [];
+
+    const onWindowClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      // 点击链接、按钮、输入框等交互元素时不触发水面点击
+      if (target?.closest("a, button, input, textarea, summary, details")) return;
+
+      const rx = e.clientX / PIXEL_SIZE;
+      const ry = e.clientY / PIXEL_SIZE;
+      const ny = Math.max(0, Math.min(1, ry / pxH));
+      const cx = riverCenterX(ny);
+      const hw = riverHalfW(ny);
+
+      // 仅在点击到小溪水面附近时触发涟漪和惊鱼
+      if (Math.abs(rx - cx) > hw + 6) return;
+
+      const now = performance.now() * 0.001;
+      ripples.push({ x: rx, y: ry, birth: now });
+      if (ripples.length > 6) ripples.shift();
+
+      for (const f of fishes) {
+        const fy = f.ny * pxH;
+        const fx = riverCenterX(f.ny) + f.lane * (riverHalfW(f.ny) - 4);
+        const dist = Math.hypot(fx - rx, fy - ry);
+        if (dist < 48) {
+          f.dir = fy >= ry ? 1 : -1;
+          f.boost = 0.18;
+        }
+      }
+    };
+    window.addEventListener("click", onWindowClick);
+
+    const ctx = canvas.getContext("2d")!;
+    let lastTime = 0;
+    let rafId = 0;
+
+    function draw(nowMs: number) {
+      const time = nowMs * 0.001;
+      const dt = Math.min(lastTime ? time - lastTime : 0.016, 0.05);
+      lastTime = time;
+
+      const p = PALETTES[theme];
+      ctx.imageSmoothingEnabled = false;
+
+      // 1. 全屏柔和像素草地
+      ctx.fillStyle = p.grassBg;
+      ctx.fillRect(0, 0, pxW, pxH);
+
+      // 2. 贯穿全屏的固定纵向小溪
+      for (let y = 0; y < pxH; y++) {
+        const ny = y / pxH;
+        const cx = Math.round(riverCenterX(ny));
+        const hw = Math.round(riverHalfW(ny));
+
+        ctx.fillStyle = p.grassMid;
+        ctx.fillRect(cx - hw - 5, y, hw * 2 + 10, 1);
+
+        ctx.fillStyle = p.sand;
+        ctx.fillRect(cx - hw - 2, y, hw * 2 + 4, 1);
+
+        ctx.fillStyle = p.waterShallow;
+        ctx.fillRect(cx - hw, y, hw * 2, 1);
+
+        ctx.fillStyle = p.waterMid;
+        ctx.fillRect(cx - hw + 3, y, Math.max(1, hw * 2 - 6), 1);
+
+        ctx.fillStyle = p.waterDeep;
+        ctx.fillRect(cx - hw + 7, y, Math.max(1, hw * 2 - 14), 1);
+      }
+
+      // 3. 岸边与草地小草簇
+      for (const g of grass) {
+        const gy = Math.round(g.ny * pxH);
+        const cx = Math.round(riverCenterX(g.ny));
+        const hw = Math.round(riverHalfW(g.ny));
+        const gx = g.nearBank
+          ? cx + g.side * (hw + g.dist)
+          : Math.round(g.nx * pxW);
+        if (Math.abs(gx - cx) < hw + 3) continue;
+        if (gx < 1 || gx > pxW - 3 || gy < 1 || gy > pxH - 3) continue;
+        ctx.fillStyle = p.grassTufts[g.shade];
+        ctx.fillRect(gx, gy, 1, 2);
+        ctx.fillRect(gx + 1, gy + 1, 1, 1);
+      }
+
+      // 4. 岸边微风轻摇的像素小野花
+      for (const fl of flowers) {
+        const fy = Math.round(fl.ny * pxH);
+        const cx = Math.round(riverCenterX(fl.ny));
+        const hw = Math.round(riverHalfW(fl.ny));
+        const fx = fl.nearBank
+          ? cx + fl.side * (hw + fl.dist)
+          : Math.round(fl.nx * pxW);
+        if (Math.abs(fx - cx) < hw + 4) continue;
+        if (fx < 3 || fx > pxW - 3 || fy < 3 || fy > pxH - 3) continue;
+        const sway = Math.sin(time * 1.8 + fl.phase) > 0.65 ? 1 : 0;
+        ctx.fillStyle = p.flowerStem;
+        ctx.fillRect(fx, fy, 1, 2);
+        ctx.fillStyle = p.flowers[fl.colorIdx];
+        ctx.fillRect(fx + sway, fy - 1, 1, 1);
+        ctx.fillRect(fx + sway - 1, fy, 1, 1);
+        ctx.fillRect(fx + sway + 1, fy, 1, 1);
+      }
+
+      // 5. 水底鹅卵石
+      for (const st of stones) {
+        const sy = Math.round(st.ny * pxH);
+        const sx = Math.round(
+          riverCenterX(st.ny) + st.lane * (riverHalfW(st.ny) - 4)
+        );
+        ctx.fillStyle = p.stoneDark;
+        ctx.fillRect(sx, sy, st.w, st.h);
+        ctx.fillStyle = p.stoneLight;
+        ctx.fillRect(sx + 1, sy, Math.max(1, st.w - 2), 1);
+      }
+
+      // 6. 水底像素小鱼影
+      for (const f of fishes) {
+        const speed = f.baseSpeed + f.boost;
+        f.ny += f.dir * speed * dt;
+        f.boost *= Math.pow(0.15, dt);
+        if (f.boost < 0.002) f.boost = 0;
+
+        if (f.ny > 1.06) f.ny = -0.06;
+        if (f.ny < -0.06) f.ny = 1.06;
+
+        const clampedNy = Math.max(0, Math.min(1, f.ny));
+        const fy = Math.round(f.ny * pxH);
+        const fx = Math.round(
+          riverCenterX(clampedNy) +
+            f.lane * (riverHalfW(clampedNy) - 5) +
+            Math.sin(time * 2.2 + f.phase) * 0.9
+        );
+        const tailWag =
+          Math.sin(time * (f.boost > 0.02 ? 22 : 7) + f.phase) > 0 ? 1 : -1;
+
+        ctx.fillStyle = p.fishBody;
+        ctx.fillRect(fx, fy, 2, 4);
+        ctx.fillRect(fx, f.dir > 0 ? fy + 4 : fy - 1, 1, 1);
+        ctx.fillStyle = p.fishFin;
+        const tailY = f.dir > 0 ? fy - 1 : fy + 4;
+        ctx.fillRect(fx + (tailWag > 0 ? 0 : 1), tailY, 1, 1);
+        ctx.fillRect(fx + (tailWag > 0 ? -1 : 2), tailY - f.dir, 1, 1);
+      }
+
+      // 7. 顺流而下的像素波光
+      ctx.fillStyle = p.sparkle;
+      for (const sp of sparkles) {
+        const ny = (sp.ny + time * sp.speed) % 1;
+        const sy = Math.round(ny * pxH);
+        const sx = Math.round(
+          riverCenterX(ny) + sp.lane * (riverHalfW(ny) - 3)
+        );
+        ctx.fillRect(sx, sy, 1, sp.len);
+      }
+
+      // 8. 漂流绿叶
+      for (const leaf of leaves) {
+        const ny = (leaf.ny + time * leaf.speed) % 1;
+        const ly = Math.round(ny * pxH);
+        const bob = Math.round(Math.sin(time * 2.2 + leaf.ny * 10) * 0.8);
+        const lx = Math.round(
+          riverCenterX(ny) + leaf.lane * (riverHalfW(ny) - 4) + bob
+        );
+        ctx.fillStyle = p.leafMain;
+        ctx.fillRect(lx, ly, 3, 2);
+        ctx.fillStyle = p.leafHi;
+        ctx.fillRect(lx + 1, ly, 1, 1);
+      }
+
+      // 9. 点击水面像素涟漪
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const r = ripples[i];
+        const age = time - r.birth;
+        if (age > 1.0) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        const rx = Math.round(r.x);
+        const ry = Math.round(r.y);
+        const rad = Math.round(2 + age * 9);
+        const alpha = (1 - age) * 0.9;
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.fillRect(rx - rad, ry, 2, 1);
+        ctx.fillRect(rx + rad - 1, ry, 2, 1);
+        const span = Math.max(2, Math.round(rad * 1.1));
+        ctx.fillRect(rx - Math.round(span / 2), ry - Math.round(rad * 0.5), span, 1);
+        ctx.fillRect(rx - Math.round(span / 2), ry + Math.round(rad * 0.5), span, 1);
+      }
+
+      // 10. 夜晚萤火虫
+      if (theme === "night") {
+        for (const ff of fireflies) {
+          const glow = Math.pow(0.5 + 0.5 * Math.sin(time * 2.4 + ff.phase), 2.5);
+          if (glow < 0.15) continue;
+          const fy = Math.round(ff.ny * pxH + Math.sin(time * 0.9 + ff.phase) * 3);
+          const clampedNy = Math.max(0, Math.min(1, fy / pxH));
+          const fx = Math.round(
+            riverCenterX(clampedNy) +
+              ff.side * (riverHalfW(clampedNy) + ff.dist) +
+              Math.cos(time * 1.3 + ff.phase) * 2
+          );
+          if (fx < 2 || fx > pxW - 2 || fy < 2 || fy > pxH - 2) continue;
+          ctx.fillStyle = `rgba(254, 240, 138, ${glow * 0.35})`;
+          ctx.fillRect(fx - 1, fy - 1, 3, 3);
+          ctx.fillStyle = `rgba(254, 249, 195, ${glow})`;
+          ctx.fillRect(fx, fy, 1, 1);
+        }
+      }
+
+      rafId = requestAnimationFrame(draw);
+    }
+
+    const surfaceBtn = document.querySelector<HTMLButtonElement>(
+      "[data-surface-mode-btn]"
+    );
+
+    const SURFACE_KEY = "jipai-surface-mode";
+    let surfaceMode: "frosted" | "dither" =
+      localStorage.getItem(SURFACE_KEY) === "dither" ? "dither" : "frosted";
+
+    const applySurfaceUi = () => {
+      if (surfaceMode === "dither") {
+        document.documentElement.dataset.surfaceMode = "dither";
+      } else {
+        delete document.documentElement.dataset.surfaceMode;
+      }
+      if (surfaceBtn) {
+        surfaceBtn.textContent = surfaceMode === "dither" ? "▦ 抖动" : "◌ 磨砂";
+        surfaceBtn.style.backgroundColor = "var(--ui-surface)";
+        surfaceBtn.style.color = "var(--ui-text)";
+      }
+    };
+
+    const onSurfaceClick = (e: MouseEvent) => {
+      e.stopPropagation();
+      surfaceMode = surfaceMode === "dither" ? "frosted" : "dither";
+      try {
+        localStorage.setItem(SURFACE_KEY, surfaceMode);
+      } catch {
+        // ignore storage errors
+      }
+      applySurfaceUi();
+    };
+
+    surfaceBtn?.addEventListener("click", onSurfaceClick);
+
+    applyThemeUi();
+    applySurfaceUi();
+    rafId = requestAnimationFrame(draw);
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        cancelAnimationFrame(rafId);
+        window.removeEventListener("resize", resize);
+        window.removeEventListener("click", onWindowClick);
+        themeBtn.removeEventListener("click", onThemeClick);
+        surfaceBtn?.removeEventListener("click", onSurfaceClick);
+      },
+      { once: true }
+    );
+  }
+
+  document.addEventListener("astro:page-load", initFullScreenPixelStream);
+</script>

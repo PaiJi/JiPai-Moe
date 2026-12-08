@@ -1,0 +1,405 @@
+---
+import type { MarkdownHeading } from "astro";
+import type { CollectionEntry } from "astro:content";
+import FormattedDate from "../components/FormattedDate.astro";
+import Layout from "./Layout.astro";
+import Header from "./layout/Header";
+import Prose from "@components/post/Prose.astro";
+import DisqusComment from "@components/post/DisqusComment/index.astro";
+import { Image } from "astro:assets";
+import { getCategoryUrl, getTagUrl } from "@utils/post";
+
+type Props = CollectionEntry<"blog">["data"] & {
+  headings?: MarkdownHeading[];
+};
+
+const {
+  title,
+  description,
+  date,
+  updatedDate,
+  heroImage,
+  categories,
+  tags,
+  headings = [],
+} = Astro.props;
+const stickyBadge = categories?.[0] ? `博客 · ${categories[0]}` : "博客文章";
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+---
+
+<Layout title={title} description={description}>
+  {/* 顶部 3px 实时阅读进度条 */}
+  <div
+    class="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none"
+    style="background: transparent;"
+    aria-hidden="true"
+  >
+    <div
+      data-reading-bar
+      class="h-full transition-[width] duration-75 ease-out"
+      style="width: 0%; background-color: var(--ui-accent);"
+    />
+  </div>
+
+  {/* 左侧 280px 位置：顶部保留 CAC 名片，下方挂载吸顶目录 + 实时阅读进度 */}
+  <div slot="sidebar" class="w-full lg:flex-1 flex flex-col gap-6" data-post-toc>
+    <div class="site-profile-aside flex flex-col items-stretch overflow-hidden transition-colors">
+      <Header client:idle />
+    </div>
+
+    {
+      tocHeadings.length > 0 && (
+        <>
+          {/* 移动端折叠目录 */}
+          <details class="lg:hidden night-surface p-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-700 select-none">
+              <span>文章目录 ({tocHeadings.length})</span>
+              <span class="text-xs font-pixel text-slate-400" data-reading-pct>
+                0%
+              </span>
+            </summary>
+            <div
+              class="mt-2.5 h-1.5 w-full overflow-hidden"
+              style="background-color: var(--ui-surface-sub); border: 1px solid var(--ui-border-soft);"
+            >
+              <div
+                data-reading-bar
+                class="h-full transition-[width] duration-75 ease-out"
+                style="width: 0%; background-color: var(--ui-accent);"
+              />
+            </div>
+            <nav
+              class="mt-3 pt-3 border-t border-slate-200/70"
+              aria-label="文章目录"
+            >
+              <ul class="space-y-1 text-xs">
+                {tocHeadings.map((h) => (
+                  <li class={h.depth === 3 ? "pl-3" : ""}>
+                    <a
+                      href={`#${h.slug}`}
+                      data-toc-link={h.slug}
+                      class="post-toc-link block py-1 px-2 text-slate-500 transition-colors truncate"
+                    >
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </details>
+
+          {/* 桌面端：名片滚走后，目录 + 实时进度卡自动吸顶随行 */}
+          <div class="hidden lg:block lg:sticky lg:top-8">
+            <div class="night-surface pixel-card-titled p-4 pt-7">
+              <span class="pixel-sticky-title" data-pin="cyan">
+                目录
+              </span>
+
+              {/* 实时阅读进度 */}
+              <div class="mb-3.5 pb-3 border-b border-slate-200/70">
+                <div class="flex items-center justify-between text-[11px] font-pixel mb-1.5">
+                  <span class="text-slate-400 uppercase">
+                    PROCESSING
+                  </span>
+                  <span
+                    class="font-bold text-slate-700 tabular-nums"
+                    data-reading-pct
+                  >
+                    0%
+                  </span>
+                </div>
+                <div
+                  class="h-2 w-full overflow-hidden"
+                  style="background-color: var(--ui-surface-sub); border: 1.5px solid var(--ui-border-soft);"
+                >
+                  <div
+                    data-reading-bar
+                    class="h-full transition-[width] duration-75 ease-out"
+                    style="width: 0%; background-color: var(--ui-accent);"
+                  />
+                </div>
+              </div>
+
+              <nav
+                class="wiki-scroll max-h-[calc(100vh-16rem)] overflow-y-auto pr-1"
+                aria-label="文章目录"
+              >
+                <ul class="space-y-0.5 text-xs">
+                  {tocHeadings.map((h) => (
+                    <li class={h.depth === 3 ? "pl-3" : ""}>
+                      <a
+                        href={`#${h.slug}`}
+                        data-toc-link={h.slug}
+                        title={h.text}
+                        class="post-toc-link block py-1.5 px-2 leading-snug text-slate-500 transition-colors truncate"
+                      >
+                        {h.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
+
+            <div class="mt-3 grid grid-cols-2 gap-2.5 text-xs font-mono font-semibold">
+              <a
+                href="/blog"
+                class="pixel-float-btn night-surface py-2 px-3 flex items-center justify-center gap-1 text-slate-700"
+              >
+                ← 返回博客
+              </a>
+              <button
+                type="button"
+                data-back-to-top
+                class="pixel-float-btn night-surface py-2 px-3 flex items-center justify-center gap-1 text-slate-700 cursor-pointer"
+              >
+                ↑ 顶部
+              </button>
+            </div>
+          </div>
+        </>
+      )
+    }
+  </div>
+
+  <article
+    data-blog-article
+    class="night-surface pixel-card-titled mb-8 p-6 pt-9 sm:p-8 sm:pt-10"
+  >
+    <a href="/blog" class="pixel-sticky-title hover:opacity-90 transition-opacity">
+      {stickyBadge}
+    </a>
+
+    {
+      heroImage && (
+        <div class="mb-6 border border-slate-200/70 overflow-hidden">
+          <Image
+            alt={`${title}-hero image`}
+            class="w-full object-cover object-center block"
+            src={heroImage}
+            width={820}
+            height={380}
+          />
+        </div>
+      )
+    }
+
+    <header class="pb-6 mb-6 border-b border-slate-200/70">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-700 leading-snug">
+        {title}
+      </h1>
+
+      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-mono text-slate-400">
+        <span>
+          <FormattedDate date={date} />
+          {
+            updatedDate && (
+              <span>
+                {" "}
+                / 更新于 <FormattedDate date={updatedDate} />
+              </span>
+            )
+          }
+        </span>
+
+        {
+          categories && categories.length > 0 && (
+            <span class="flex flex-wrap items-center gap-1.5">
+              {categories.map((category: string) => (
+                <a
+                  href={getCategoryUrl(category)}
+                  class="bg-primary-blue-light px-2 py-0.5 text-primary-blue-dark hover:opacity-80 transition-opacity"
+                >
+                  {category}
+                </a>
+              ))}
+            </span>
+          )
+        }
+
+        {
+          tags && tags.length > 0 && (
+            <span class="flex flex-wrap items-center gap-1.5">
+              {tags.map((tag: string) => (
+                <a
+                  href={getTagUrl(tag)}
+                  class="border border-slate-200/80 px-2 py-0.5 text-slate-500 hover:text-primary-blue transition-colors"
+                >
+                  #{tag}
+                </a>
+              ))}
+            </span>
+          )
+        }
+      </div>
+    </header>
+
+    <Prose>
+      <div
+        id="post-expiration-notice"
+        class="hidden pixel-subcard px-3.5 py-2.5 text-sm mb-6"
+        data-published-at={date.toISOString()}
+      />
+      {description && <p>{description}</p>}
+      <slot />
+    </Prose>
+  </article>
+
+  <section class="night-surface pixel-card-titled mb-12 p-6 pt-9 sm:p-8 sm:pt-9">
+    <span class="pixel-sticky-title" data-pin="triangle">评论区</span>
+    <DisqusComment shortname="paiji" siteName="JiPai Store" />
+  </section>
+</Layout>
+
+<style is:global>
+  .post-toc-link {
+    border-left: 2px solid transparent;
+  }
+
+  .post-toc-link:hover {
+    color: var(--ui-text) !important;
+    background-color: var(--ui-surface-sub);
+  }
+
+  .post-toc-link[data-toc-active="true"] {
+    border-left-color: var(--ui-accent);
+    background-color: var(--ui-accent-bg);
+    color: var(--ui-accent-text) !important;
+    font-weight: 700;
+  }
+</style>
+
+<script>
+  let cleanupReadingTracker: (() => void) | null = null;
+
+  function renderExpirationNotice() {
+    const expirationNoticeEl = document.getElementById(
+      "post-expiration-notice"
+    );
+
+    if (!(expirationNoticeEl instanceof HTMLDivElement)) {
+      return;
+    }
+
+    const publishedAt = expirationNoticeEl.dataset.publishedAt;
+
+    if (!publishedAt) {
+      return;
+    }
+
+    const publishedTime = new Date(publishedAt).getTime();
+    const now = Date.now();
+    const distanceDays = Math.floor(
+      (now - publishedTime) / (1000 * 60 * 60 * 24)
+    );
+
+    if (distanceDays > 90) {
+      expirationNoticeEl.textContent = `本文发布于 ${distanceDays} 天前，文中所描述的信息可能已发生改变。`;
+      expirationNoticeEl.classList.remove("hidden");
+    }
+  }
+
+  function initReadingProgressAndToc() {
+    if (cleanupReadingTracker) {
+      cleanupReadingTracker();
+      cleanupReadingTracker = null;
+    }
+
+    const article = document.querySelector<HTMLElement>("[data-blog-article]");
+    if (!article) return;
+
+    const bars = document.querySelectorAll<HTMLElement>("[data-reading-bar]");
+    const pcts = document.querySelectorAll<HTMLElement>("[data-reading-pct]");
+    const tocLinks = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")
+    );
+    const backTopBtns = document.querySelectorAll<HTMLButtonElement>(
+      "[data-back-to-top]"
+    );
+
+    const headingEls = Array.from(
+      article.querySelectorAll<HTMLElement>("h2[id], h3[id]")
+    );
+
+    let rafId = 0;
+    let activeSlug = "";
+
+    const update = () => {
+      rafId = 0;
+
+      // 1. 计算相对于文章正文的实时阅读进度（0% ~ 100%）
+      const rect = article.getBoundingClientRect();
+      const articleTop = rect.top + window.scrollY;
+      const scrollable = Math.max(1, article.offsetHeight - window.innerHeight * 0.65);
+      const raw = (window.scrollY - articleTop + 80) / scrollable;
+      const progress = Math.max(0, Math.min(1, raw));
+      const pctNum = Math.round(progress * 100);
+
+      bars.forEach((bar) => {
+        bar.style.width = `${(progress * 100).toFixed(1)}%`;
+      });
+      pcts.forEach((el) => {
+        el.textContent = `${pctNum}%`;
+      });
+
+      // 2. 目录当前章节高亮（Scroll-Spy）
+      if (headingEls.length && tocLinks.length) {
+        let current = headingEls[0].id;
+        for (const el of headingEls) {
+          if (el.getBoundingClientRect().top <= 120) {
+            current = el.id;
+          } else {
+            break;
+          }
+        }
+
+        if (current !== activeSlug) {
+          activeSlug = current;
+          tocLinks.forEach((link) => {
+            const isAct = link.dataset.tocLink === current;
+            link.dataset.tocActive = isAct ? "true" : "false";
+            if (isAct && link.offsetParent !== null) {
+              link.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            }
+          });
+        }
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(update);
+      }
+    };
+
+    const onBackTop = () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    backTopBtns.forEach((btn) => btn.addEventListener("click", onBackTop));
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    update();
+
+    cleanupReadingTracker = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      backTopBtns.forEach((btn) => btn.removeEventListener("click", onBackTop));
+    };
+  }
+
+  function initBlogPost() {
+    renderExpirationNotice();
+    initReadingProgressAndToc();
+  }
+
+  initBlogPost();
+  document.addEventListener("astro:page-load", initBlogPost);
+  document.addEventListener("astro:before-swap", () => {
+    if (cleanupReadingTracker) {
+      cleanupReadingTracker();
+      cleanupReadingTracker = null;
+    }
+  });
+</script>

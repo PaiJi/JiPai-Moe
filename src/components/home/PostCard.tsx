@@ -21,10 +21,9 @@ export default function PostCard({
       href={post.link}
     >
       <h2 className="text-2xl text-gray-500 hover:underline">{post.name}</h2>
-      <div className="flex-shrink-0 flex flex-col xl:block mb-2 xl:mb-0">
-        <div className="text-xs text-gray-400 ">最新博客</div>
-        <span className="text-xs text-gray-400 inline-block">
-          {new Date(post.date).toLocaleString()}
+      <div className="flex-shrink-0 flex flex-col xl:block mb-1 xl:mb-0">
+        <span className="text-xs font-mono text-gray-400 inline-block">
+          {new Date(post.date).toLocaleDateString()}
         </span>
       </div>
     </a>

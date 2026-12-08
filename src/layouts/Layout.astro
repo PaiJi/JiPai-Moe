@@ -2,17 +2,19 @@
 import { ClientRouter } from "astro:transitions";
 import BaseHead from "./layout/BaseHead.astro";
 import Header from "./layout/Header";
-// import Footer from "./layout/Footer";
 import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
 import Tab from "@layouts/layout/Tab.astro";
+import PixelStream from "@components/PixelStream.astro";
 import Umami from "./track/Umami.astro";
 import GA4 from "./track/GA4.astro";
 
 interface Props {
   title?: string;
   description?: string;
+  hideSidebar?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, hideSidebar = false } = Astro.props;
+const hasCustomSidebar = Astro.slots.has("sidebar");
 ---
 
 <!doctype html>
@@ -24,19 +26,30 @@ const { title, description } = Astro.props;
     />
     <ClientRouter />
   </head>
-  <body class="max-w-[480px] xl:max-w-[1200px] m-auto px-6 md:mt-8">
-    <div class="flex flex-col xl:flex-row xl:justify-between">
-      <aside
-        class="mb-6 md:h-fit sticky xl:min-w-[400px] top-12 xl:px-6 flex xl:justify-center mt-20 lg:mt-0"
-      >
-        <Header client:idle />
-      </aside>
-      <main class="bg-white1 z-10 w-full xl:max-w-[850px] mt-11 md:mt-0">
+  <body>
+    <PixelStream />
+
+    <div class="relative z-10 mx-auto max-w-2xl lg:max-w-[1160px] px-4 sm:px-6 md:mt-8 flex flex-col lg:flex-row lg:items-start gap-5 lg:gap-10 mb-14">
+      {
+        !hideSidebar &&
+          (hasCustomSidebar ? (
+            <aside class="lg:w-[260px] xl:w-[280px] shrink-0 lg:self-stretch lg:flex lg:flex-col mt-4 lg:mt-0">
+              <slot name="sidebar" />
+            </aside>
+          ) : (
+            <aside class="site-profile-aside lg:w-[260px] xl:w-[280px] shrink-0 lg:sticky lg:top-8 mt-4 lg:mt-0 flex flex-col items-stretch overflow-hidden transition-colors">
+              <Header client:idle />
+            </aside>
+          ))
+      }
+
+      <main class="min-w-0 flex-1 w-full">
         <Tab />
 
         <slot />
       </main>
     </div>
+
     {import.meta.env.PROD && <Umami />}
     {import.meta.env.PROD && <GA4 />}
   </body>

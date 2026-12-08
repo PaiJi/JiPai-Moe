@@ -1,26 +1,23 @@
 ---
-import clsx from "clsx";
 import HeaderLink from "./HeaderLink.astro";
-import MobileTab from "./MobileTab";
 import { NavConfig } from "@src/consts";
 ---
 
-<header>
-  <nav class="hidden lg:flex flex-wrap items-center gap-2 py-3">
-    {
-      NavConfig.map((nav) => (
-        <HeaderLink
-          class={clsx(
-            "text-slate-600 text-base inline-block align-baseline hover:text-primary-blue px-5 py-2 hover:bg-white/50 rounded-lg hover:shadow",
-          )}
-          activeClassName="bg-white shadow"
-          href={nav.href}
-        >
-          {nav.name}
-        </HeaderLink>
-      ))
-    }
+<header class="site-tab-nav mb-4">
+  <nav class="retro-nav" aria-label="主导航">
+    <div class="retro-nav-list">
+      {
+        NavConfig.map((nav) => (
+          <HeaderLink
+            class="site-tab-link retro-nav-item"
+            activeClassName="site-tab-active retro-nav-active"
+            href={nav.href}
+          >
+            <span class="retro-nav-cursor" aria-hidden="true">▶</span>
+            <span class="retro-nav-label">{nav.name}</span>
+          </HeaderLink>
+        ))
+      }
+    </div>
   </nav>
-
-  <MobileTab client:load />
 </header>

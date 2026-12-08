@@ -1,0 +1,32 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getAllTagWithCount, getTagUrl } from "@utils/post";
+
+const tags = await getAllTagWithCount();
+---
+
+<Layout title="标签列表">
+  <section class="night-surface pixel-card-titled mb-12 p-6 pt-9 sm:p-8 sm:pt-9">
+    <h1 class="pixel-sticky-title">标签列表</h1>
+
+    {
+      tags.length > 0 ? (
+        <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {tags.map((tag) => (
+            <li>
+              <a
+                href={getTagUrl(tag.name)}
+                class="pixel-subcard flex items-center justify-between px-4 py-3 text-slate-600"
+              >
+                <span>#{tag.name}</span>
+                <span class="text-sm font-mono text-slate-400">{tag.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="text-slate-500">暂无标签</p>
+      )
+    }
+  </section>
+</Layout>

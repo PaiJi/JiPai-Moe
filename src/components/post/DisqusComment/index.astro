@@ -1,0 +1,54 @@
+---
+import "disqusjs/dist/react/styles/disqusjs.css";
+
+interface Props {
+  shortname?: string;
+  siteName?: string;
+  nocomment?: string;
+}
+
+const {
+  shortname = "paiji",
+  siteName = "JiPai Store",
+  nocomment,
+} = Astro.props;
+---
+
+<div
+  id="disqusjs"
+  data-shortname={shortname}
+  data-site-name={siteName}
+  data-nocomment={nocomment}
+>
+</div>
+
+<script>
+  import DisqusJS from "disqusjs/es2015";
+
+  function initDisqusJS() {
+    const targetEle = document.getElementById("disqusjs");
+    if (!targetEle) return;
+
+    const shortname = targetEle.dataset.shortname || "paiji";
+    const siteName = targetEle.dataset.siteName || "JiPai Store";
+    const nocomment = targetEle.dataset.nocomment;
+
+    const disqusjs = new DisqusJS({
+      shortname,
+      siteName,
+      identifier: "",
+      url: "",
+      title: "",
+      api: "https://disqus.skk.moe/disqus/",
+      apikey:
+        "XmzmGKEBpV11VlOd0K8QJnDOIsJRsW6y9vf6DO6Nw2MkWXkSGvqYSReey9btEU7U",
+      admin: "jipai",
+      adminLabel: "MOD",
+      ...(nocomment ? { nocomment } : {}),
+    });
+
+    disqusjs.render(targetEle);
+  }
+
+  document.addEventListener("astro:page-load", initDisqusJS);
+</script>

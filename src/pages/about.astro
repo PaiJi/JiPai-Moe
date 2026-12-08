@@ -10,8 +10,8 @@ const defaultTextStyle = "text-dark-666 text-base tracking-wide leading-6";
 ---
 
 <Layout title="配料表" description="看看鸡排的配料表和食用方法。">
-  <section class={clsx("my-8 p-8", ContainerStyle, defaultTextStyle)}>
-    <h2 class="text-2xl font-bold text-primary mb-2">产品特点</h2>
+  <section class={clsx("pixel-card-titled mb-10 p-7 pt-9", ContainerStyle, defaultTextStyle)}>
+    <h2 class="pixel-sticky-title" data-pin="hollow">产品特点</h2>
     <p>95后，真实大龄肥宅。</p>
     <p>养鸽协会终身会员，先鸽后肝，不行装死。</p>
     <p>
@@ -35,8 +35,8 @@ const defaultTextStyle = "text-dark-666 text-base tracking-wide leading-6";
     </p>
   </section>
 
-  <section class={clsx("mb-8 p-8", ContainerStyle, defaultTextStyle)}>
-    <h2 class="text-2xl font-bold text-primary mb-2">储藏要求</h2>
+  <section class={clsx("pixel-card-titled mb-10 p-7 pt-9", ContainerStyle, defaultTextStyle)}>
+    <h2 class="pixel-sticky-title" data-pin="bars">储藏要求</h2>
 
     <SubSection
       emoji="🎮"
@@ -47,7 +47,10 @@ const defaultTextStyle = "text-dark-666 text-base tracking-wide leading-6";
         大部分情况下喜欢模拟经营类、沙盒类的游戏，比如：《动物园之星》、《城市天际线》、《RimWorld》、《Terraria》、《星露谷物语》、《StarBound》、《Minecraft》。
       </p>
       <p>
-        不过也会玩一些有着优秀背景故事设定的FPS，比如《命运2》、《泰坦陨落2》、《量子破碎》、《孤岛危机》系列、《光环》系列。
+        不过也会玩一些有着优秀背景故事设定的FPS，比如《命运2》、《泰坦陨落2》、《量子破碎》、《孤岛危机》系列、《光环》系列。更多玩过的游戏可以去{" "}
+        <a href="/games" class="underline font-semibold" style="color: var(--ui-accent-text)">
+          鸡排的游戏库 →
+        </a>
       </p>
     </SubSection>
 

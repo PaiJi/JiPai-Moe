@@ -1,0 +1,34 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getAllCategoryWithCount, getCategoryUrl } from "@utils/post";
+
+const categories = await getAllCategoryWithCount();
+---
+
+<Layout title="分类列表">
+  <section class="night-surface pixel-card-titled mb-12 p-6 pt-9 sm:p-8 sm:pt-9">
+    <h1 class="pixel-sticky-title">分类列表</h1>
+
+    {
+      categories.length > 0 ? (
+        <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {categories.map((category) => (
+            <li>
+              <a
+                href={getCategoryUrl(category.name)}
+                class="pixel-subcard flex items-center justify-between px-4 py-3 text-slate-600"
+              >
+                <span>{category.name}</span>
+                <span class="text-sm font-mono text-slate-400">
+                  {category.count}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="text-slate-500">暂无分类</p>
+      )
+    }
+  </section>
+</Layout>
