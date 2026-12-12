@@ -3483,6 +3483,8 @@ __metadata:
     embla-carousel-autoplay: "npm:^8.6.0"
     embla-carousel-react: "npm:^8.6.0"
     medium-zoom: "npm:^1.1.2"
+    mistreevous: "npm:^4.3.1"
+    pixelarticons: "npm:^2.4.2"
     react: "npm:^19.3.0"
     react-dom: "npm:^19.3.0"
     react-icons: "npm:^5.7.0"
@@ -3664,6 +3666,13 @@ __metadata:
     lightningcss-win32-x64-msvc:
       optional: true
   checksum: 10c0/ce1f8279fbae636dbf37fa6e7385d5f98ed881d72af3362f24afbd4685e19c1fcdfecf17e5dd77f2ebee3d0c23ade276230d85842d07292229a2cffba8ff20a3
+  languageName: node
+  linkType: hard
+
+"lotto-draw@npm:^1.0.2":
+  version: 1.0.2
+  resolution: "lotto-draw@npm:1.0.2"
+  checksum: 10c0/d90d3ed1c5775eaf4b04e0781ba99f29d24b375d4cbe5a39157d4bae28218df83063db5ffadef0d9bc3ecb9cfc6813e226a464b30474fbef2f1f477f4d7f592f
   languageName: node
   linkType: hard
 
@@ -3891,6 +3900,15 @@ __metadata:
     minipass: "npm:^3.0.0"
     yallist: "npm:^4.0.0"
   checksum: 10c0/64fae024e1a7d0346a1102bb670085b17b7f95bf6cfdf5b128772ec8faf9ea211464ea4add406a3a6384a7d87a0cd1a96263692134323477b4fb43659a6cab78
+  languageName: node
+  linkType: hard
+
+"mistreevous@npm:^4.3.1":
+  version: 4.3.1
+  resolution: "mistreevous@npm:4.3.1"
+  dependencies:
+    lotto-draw: "npm:^1.0.2"
+  checksum: 10c0/8f4a711159d2911ac3e31509219f54656fa3290b2cb77b91500db193b7cc875f64092f659e53e084ef97c3065658933aba4fae2da4cb031fc37beb9d8f12d9e3
   languageName: node
   linkType: hard
 
@@ -4172,6 +4190,17 @@ __metadata:
   version: 4.0.7
   resolution: "picomatch@npm:4.0.7"
   checksum: 10c0/beb6ae02c43ae44e84883b90830196d9046b1726ead292adcf7f57945e0bb0d992d68563d87e03b484b6f3c9a5c6defda7523477f047d7f0e663f126cc01787f
+  languageName: node
+  linkType: hard
+
+"pixelarticons@npm:^2.4.2":
+  version: 2.4.2
+  resolution: "pixelarticons@npm:2.4.2"
+  peerDependencies:
+    react: ">=16"
+  bin:
+    pixelarticons: bin/upgrade.js
+  checksum: 10c0/81b14c041fcfc963ae27b33cd3964408c8ed94f1f109d191aec04b853984e92bd47d4fb0ac3ea3b7154c6875ca2b734418609f18df71532b40ad0f2e4bb7997d
   languageName: node
   linkType: hard
 

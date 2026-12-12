@@ -4,14 +4,29 @@ import clsx from "clsx";
 import Layout from "@layouts/Layout.astro";
 import { ContainerStyle } from "@utils/define";
 import DynamicInfoCard from "@components/home/DynamicInfoCard";
-import type { SteamGameItem } from "@components/home/SteamCard";
 import SimpleSwiper from "@components/Slider";
 import swiperImagesJson from "@content/swiperImages.json";
-import favJson from "@content/fav.json";
 import { QuickLinkSection } from "@components/home/QuickLink";
 import { getAllPost, getPostUrl } from "@utils/post";
+import { fetchGitHubContributions } from "@utils/github";
+import {
+  fetchBangumiCollections,
+  selectHomeBangumiGameItems,
+  selectHomeBangumiWatchItems,
+} from "@utils/bangumi";
 
-const posts = await getAllPost();
+const bangumiUserId = import.meta.env.BANGUMI_USER_ID || "338144";
+const [githubContributions, bangumiAll, bangumiGamesRaw, posts] =
+  await Promise.all([
+    fetchGitHubContributions("PaiJi", 140),
+    fetchBangumiCollections(bangumiUserId, 50),
+    fetchBangumiCollections(bangumiUserId, 12, 4),
+    getAllPost(),
+  ]);
+
+const bangumiItems = selectHomeBangumiWatchItems(bangumiAll, 5);
+const playingGames = selectHomeBangumiGameItems(bangumiGamesRaw, 6);
+
 const firstPost = posts[0];
 const latestPost = firstPost
   ? {
@@ -20,92 +35,6 @@ const latestPost = firstPost
       date: firstPost.data.date.toISOString(),
     }
   : undefined;
-
-// 优先在构建期通过环境变量 STEAM_API_KEY + STEAM_ID 拉取 Steam 近两周游玩记录
-// 未配置或网络不可用时自动回退到 content/fav.json 中的 Steam 在玩清单
-let steamIsLive = false;
-let steamGames: SteamGameItem[] = favJson.games.playing
-  .filter((g) => g.url && g.url.includes("steampowered.com"))
-  .slice(0, 6)
-  .map((g) => {
-    const appIdMatch = g.url.match(/\/app\/(\d+)/);
-    const headerUrl = appIdMatch
-      ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appIdMatch[1]}/header.jpg`
-      : g.cover;
-    const hours = "hours" in g && typeof g.hours === "string" ? g.hours : undefined;
-    return {
-      name: g.name,
-      cover: headerUrl,
-      fallbackCover: g.cover,
-      url: g.url,
-      playtimeTotalHours: hours,
-    };
-  });
-
-// 默认从 content/fav.json 读取；如在环境变量中配置了 STEAM_API_KEY+STEAM_ID 或 STEAM_VANITY_ID，
-// 则在构建期服务端自动拉取近期游玩（源码与构建产物中均不暴露 Steam ID）
-const steamKey = import.meta.env.STEAM_API_KEY;
-const steamId = import.meta.env.STEAM_ID;
-const steamVanityId = import.meta.env.STEAM_VANITY_ID;
-
-if (steamKey && steamId) {
-  try {
-    const res = await fetch(
-      `https://api.steampowered.com/IPlayerService/GetRecentlyPlayedGames/v1/?key=${encodeURIComponent(steamKey)}&steamid=${encodeURIComponent(steamId)}&count=6`,
-      { signal: AbortSignal.timeout(5000) }
-    );
-    if (res.ok) {
-      const json = await res.json();
-      const recent = json?.response?.games;
-      if (Array.isArray(recent) && recent.length > 0) {
-        steamGames = recent.map(
-          (g: {
-            appid: number;
-            name: string;
-            playtime_2weeks?: number;
-            playtime_forever?: number;
-          }) => ({
-            name: g.name,
-            cover: `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.appid}/header.jpg`,
-            url: `https://store.steampowered.com/app/${g.appid}`,
-            playtime2WeeksHours: ((g.playtime_2weeks ?? 0) / 60).toFixed(1),
-            playtimeTotalHours: ((g.playtime_forever ?? 0) / 60).toFixed(1),
-          })
-        );
-        steamIsLive = true;
-      }
-    }
-  } catch {
-    // keep fav.json fallback
-  }
-} else if (steamVanityId) {
-  try {
-    const profileRes = await fetch(
-      `https://steamcommunity.com/id/${encodeURIComponent(steamVanityId)}/`,
-      { signal: AbortSignal.timeout(5000) }
-    );
-    if (profileRes.ok) {
-      const html = await profileRes.text();
-      const matches = [
-        ...html.matchAll(
-          /class="game_name"><a[^>]*href="https:\/\/steamcommunity\.com\/app\/(\d+)"[^>]*>([^<]+)<\/a>/g
-        ),
-      ];
-      const hoursMatches = [...html.matchAll(/([\d.,]+)\s+hrs on record/g)];
-      if (matches.length > 0) {
-        steamGames = matches.slice(0, 6).map((m, i) => ({
-          name: m[2].trim(),
-          cover: `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${m[1]}/header.jpg`,
-          url: `https://store.steampowered.com/app/${m[1]}`,
-          playtimeTotalHours: hoursMatches[i]?.[1],
-        }));
-        steamIsLive = true;
-      }
-    }
-  } catch {
-    // keep fav.json fallback
-  }
-}
 ---
 
 <Layout>
@@ -122,12 +51,13 @@ if (steamKey && steamId) {
 
   <DynamicInfoCard
     latestPost={latestPost}
-    steamGames={steamGames}
-    steamIsLive={steamIsLive}
+    playingGames={playingGames}
+    githubContributions={githubContributions}
+    bangumiItems={bangumiItems}
     client:load
   />
 
-  <section class={clsx("my-4 grid grid-cols-3 xl:grid-cols-6 gap-4")}>
+  <section class={clsx("my-4 grid grid-cols-5 gap-2.5 sm:gap-4")}>
     <QuickLinkSection />
   </section>
 </Layout>

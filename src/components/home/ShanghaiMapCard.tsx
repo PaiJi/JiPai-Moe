@@ -1,26 +1,7 @@
-import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { ContainerStyle } from "@utils/define";
 
-function getShanghaiTime() {
-  return new Intl.DateTimeFormat("zh-CN", {
-    timeZone: "Asia/Shanghai",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).format(new Date());
-}
-
 export default function ShanghaiMapCard() {
-  const [clock, setClock] = useState<string>("--:--:--");
-
-  useEffect(() => {
-    setClock(getShanghaiTime());
-    const timer = setInterval(() => setClock(getShanghaiTime()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   return (
     <div
       className={clsx(
@@ -79,22 +60,58 @@ export default function ShanghaiMapCard() {
           <rect x="60" y="56" width="68" height="10" />
         </g>
 
-        {/* 东方明珠像素剪影 */}
-        <g fill="var(--ui-text-subtle)" opacity="0.7">
-          <rect x="176" y="44" width="2" height="28" />
-          <rect x="174" y="50" width="6" height="6" />
-          <rect x="173" y="60" width="8" height="7" />
-          <rect x="171" y="70" width="12" height="2" />
+        {/* 东方明珠像素剪影（陆家嘴）：天线 + 太空舱 + 双粉红圆球 + 中段双柱 + 三脚斜撑 */}
+        <g aria-label="东方明珠广播电视塔">
+          {/* 塔身结构（天线、双柱、三脚斜撑、底座） */}
+          <g fill="var(--ui-text-subtle)" opacity="0.82">
+            {/* 顶部天线 */}
+            <rect x="181" y="22" width="2" height="13" />
+            {/* 太空舱下方短颈 */}
+            <rect x="181" y="39" width="2" height="4" />
+            {/* 上下球体之间的镂空双柱 */}
+            <rect x="179" y="51" width="2" height="10" />
+            <rect x="183" y="51" width="2" height="10" />
+            {/* 下球体下方中柱 */}
+            <rect x="181" y="73" width="2" height="10" />
+            {/* 左斜撑 */}
+            <rect x="177" y="73" width="2" height="3" />
+            <rect x="175" y="76" width="2" height="3" />
+            <rect x="173" y="79" width="2" height="4" />
+            {/* 右斜撑 */}
+            <rect x="185" y="73" width="2" height="3" />
+            <rect x="187" y="76" width="2" height="3" />
+            <rect x="189" y="79" width="2" height="4" />
+            {/* 底座 */}
+            <rect x="171" y="83" width="22" height="2" />
+          </g>
+
+          {/* 三个标志性球体（阶梯像素圆，非方块） */}
+          <g fill="#ec4899" opacity="0.88">
+            {/* 顶层太空舱 */}
+            <rect x="180" y="35" width="4" height="4" />
+            {/* 上球体（8×8 像素圆） */}
+            <rect x="180" y="43" width="4" height="8" />
+            <rect x="178" y="45" width="8" height="4" />
+            {/* 下球体（12×12 像素圆） */}
+            <rect x="178" y="61" width="8" height="12" />
+            <rect x="176" y="63" width="12" height="8" />
+          </g>
+
+          {/* 球体像素高光点 */}
+          <g fill="#fce7f3" opacity="0.9">
+            <rect x="180" y="45" width="2" height="2" />
+            <rect x="178" y="63" width="2" height="2" />
+          </g>
         </g>
 
-        {/* 像素定位标记 */}
+        {/* 像素定位标记（纯 CSS 阶梯脉冲，GPU 合成几乎零主线程 CPU） */}
         <rect
           x="94"
           y="68"
           width="18"
           height="18"
           fill="var(--ui-accent)"
-          opacity="0.28"
+          className="pixel-radar-pulse"
         />
         <rect x="99" y="73" width="8" height="8" fill="#ef4444" />
         <rect x="101" y="75" width="4" height="4" fill="#ffffff" />
@@ -114,15 +131,8 @@ export default function ShanghaiMapCard() {
               中国 · 上海
             </div>
             <div className="text-[11px] font-pixel text-slate-400 mt-1">
-              31.23°N · 121.47°E
+              31.2304°N · 121.4737°E
             </div>
-          </div>
-          <div
-            className="text-sm font-pixel font-bold"
-            style={{ color: "var(--ui-text)" }}
-            suppressHydrationWarning
-          >
-            {clock}
           </div>
         </div>
       </div>

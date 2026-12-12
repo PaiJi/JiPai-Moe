@@ -7,7 +7,7 @@
   data-pixel-stream-bg
   aria-hidden="true"
 >
-  {/* 底层静态全屏画布：0 FPS 躺平，仅在 resize / 切昼夜时重绘一次 */}
+  {/* 底层静态全屏画布：0 FPS 躺平，仅在 窗口、季节或时段变化时重绘一次 */}
   <canvas
     data-pixel-stream-static
     class="block absolute top-0 left-0"
@@ -21,627 +21,80 @@
   ></canvas>
 </div>
 
-{/* 右下角轻巧材质 & 昼夜切换按钮组 */}
-<div class="fixed bottom-4 right-4 z-30 flex items-center gap-2">
+<div class="stream-controls fixed bottom-4 right-4 z-30 flex items-center gap-2">
   <button
     type="button"
-    data-surface-mode-btn
-    class="pixel-float-btn bg-white/95 hover:bg-white px-2.5 py-1.5 text-xs font-mono font-medium text-slate-700 cursor-pointer"
-    aria-label="切换卡片磨砂或像素抖动材质"
-    title="对比毛玻璃 / 2×2 像素抖动纹理"
+    data-pixel-stream-season-btn
+    class="pixel-float-btn px-3 py-1.5 text-xs font-medium cursor-pointer inline-flex items-center gap-1.5"
+    aria-label="切换季节"
+    title="切换春 / 夏 / 秋 / 冬"
   >
-    ◌ 磨砂
+    <span class="pixel-btn-icon" data-season-icon data-icon="snowflake" aria-hidden="true"></span>
+    <span data-season-label>冬天</span>
   </button>
   <button
     type="button"
     data-pixel-stream-theme-btn
-    class="pixel-float-btn bg-white/95 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer"
+    class="pixel-float-btn px-3 py-1.5 text-xs font-medium cursor-pointer inline-flex items-center gap-1.5"
     aria-label="切换像素小溪昼夜配色"
     title="切换白天 / 傍晚 / 夜晚"
   >
-    ☀️ 白天
+    <span class="pixel-btn-icon" data-theme-icon data-icon="sun" aria-hidden="true"></span>
+    <span data-theme-label>白天</span>
   </button>
 </div>
 
+<style is:global>
+  .stream-controls button {
+    background: var(--ui-surface);
+    color: var(--ui-text);
+  }
+  .stream-controls button:hover {
+    background: var(--ui-surface-sub-hover);
+  }
+  .pixel-btn-icon {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    background-color: currentColor;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+  }
+  .pixel-btn-icon[data-icon="sun"] {
+    -webkit-mask-image: url("pixelarticons/svg/sun.svg");
+    mask-image: url("pixelarticons/svg/sun.svg");
+  }
+  .pixel-btn-icon[data-icon="sunset"] {
+    -webkit-mask-image: url("pixelarticons/svg/cloud-sun.svg");
+    mask-image: url("pixelarticons/svg/cloud-sun.svg");
+  }
+  .pixel-btn-icon[data-icon="moon"] {
+    -webkit-mask-image: url("pixelarticons/svg/moon.svg");
+    mask-image: url("pixelarticons/svg/moon.svg");
+  }
+  .pixel-btn-icon[data-icon="tree"] {
+    -webkit-mask-image: url("pixelarticons/svg/tree.svg");
+    mask-image: url("pixelarticons/svg/tree.svg");
+  }
+  .pixel-btn-icon[data-icon="sunglasses"] {
+    -webkit-mask-image: url("pixelarticons/svg/sunglasses.svg");
+    mask-image: url("pixelarticons/svg/sunglasses.svg");
+  }
+  .pixel-btn-icon[data-icon="leaf"] {
+    -webkit-mask-image: url("pixelarticons/svg/leaf.svg");
+    mask-image: url("pixelarticons/svg/leaf.svg");
+  }
+  .pixel-btn-icon[data-icon="snowflake"] {
+    -webkit-mask-image: url("pixelarticons/svg/snowflake.svg");
+    mask-image: url("pixelarticons/svg/snowflake.svg");
+  }
+</style>
+
 <script>
-  type TimeTheme = "day" | "sunset" | "night";
-
-  interface Palette {
-    label: string;
-    grassBg: string;
-    grassMid: string;
-    grassTufts: [string, string, string];
-    sand: string;
-    waterShallow: string;
-    waterMid: string;
-    waterDeep: string;
-    stoneDark: string;
-    stoneLight: string;
-    sparkle: string;
-    fishBody: string;
-    fishFin: string;
-    leafMain: string;
-    leafHi: string;
-    flowers: [string, string, string];
-    flowerStem: string;
-    darkUi: boolean;
-  }
-
-  // 全屏背景配色更柔和清淡，保证页面文字与卡片始终清晰舒适
-  const PALETTES: Record<TimeTheme, Palette> = {
-    day: {
-      label: "☀️ 白天",
-      grassBg: "#f5f9f4",
-      grassMid: "#e7f2e5",
-      grassTufts: ["#cce3c6", "#b8d7b2", "#d8ead3"],
-      sand: "#f2ede0",
-      waterShallow: "#c4e4f9",
-      waterMid: "#99ccf2",
-      waterDeep: "#7eb8e8",
-      stoneDark: "#6aa0d0",
-      stoneLight: "#a7d2f3",
-      sparkle: "rgba(255, 255, 255, 0.8)",
-      fishBody: "rgba(44, 88, 132, 0.52)",
-      fishFin: "rgba(44, 88, 132, 0.32)",
-      leafMain: "#62ae6f",
-      leafHi: "#96d89d",
-      flowers: ["#ffffff", "#fde047", "#fda4af"],
-      flowerStem: "#86bc80",
-      darkUi: false,
-    },
-    sunset: {
-      label: "🌇 傍晚",
-      grassBg: "#faf4ee",
-      grassMid: "#f0e3d6",
-      grassTufts: ["#dcc8b3", "#ccb39a", "#e6d7c7"],
-      sand: "#f3e3d3",
-      waterShallow: "#fbdcc4",
-      waterMid: "#edb4a7",
-      waterDeep: "#9eb2ce",
-      stoneDark: "#7989a3",
-      stoneLight: "#cec2d1",
-      sparkle: "rgba(255, 245, 224, 0.85)",
-      fishBody: "rgba(76, 65, 92, 0.48)",
-      fishFin: "rgba(76, 65, 92, 0.28)",
-      leafMain: "#bc8258",
-      leafHi: "#e2aa7a",
-      flowers: ["#fff7ed", "#fdba74", "#f9a8d4"],
-      flowerStem: "#a68e74",
-      darkUi: false,
-    },
-    night: {
-      label: "🌙 夜晚",
-      grassBg: "#1b2736",
-      grassMid: "#213144",
-      grassTufts: ["#293e55", "#314963", "#1e2d3f"],
-      sand: "#2f4052",
-      waterShallow: "#2f4d70",
-      waterMid: "#243f5e",
-      waterDeep: "#1a2f4a",
-      stoneDark: "#14243a",
-      stoneLight: "#36567a",
-      sparkle: "rgba(191, 219, 254, 0.65)",
-      fishBody: "rgba(10, 20, 34, 0.68)",
-      fishFin: "rgba(10, 20, 34, 0.42)",
-      leafMain: "#2f6b56",
-      leafHi: "#4c967a",
-      flowers: ["#cbd5e1", "#fef08a", "#f5d0fe"],
-      flowerStem: "#2b4a42",
-      darkUi: true,
-    },
-  };
-
-  const THEME_ORDER: TimeTheme[] = ["day", "sunset", "night"];
-
-  function getAutoTheme(): TimeTheme {
-    const h = new Date().getHours();
-    if (h >= 6 && h < 17) return "day";
-    if (h >= 17 && h < 20) return "sunset";
-    return "night";
-  }
-
-  function initFullScreenPixelStream() {
-    const bgWrap = document.querySelector<HTMLElement>("[data-pixel-stream-bg]");
-    const staticCanvas = bgWrap?.querySelector<HTMLCanvasElement>("[data-pixel-stream-static]");
-    const animCanvas = bgWrap?.querySelector<HTMLCanvasElement>("[data-pixel-stream-anim]");
-    const themeBtn = document.querySelector<HTMLButtonElement>("[data-pixel-stream-theme-btn]");
-    if (!bgWrap || !staticCanvas || !animCanvas || !themeBtn) return;
-
-    const saved = window.sessionStorage.getItem("jipai-stream-theme") as TimeTheme | null;
-    let theme: TimeTheme =
-      saved && THEME_ORDER.includes(saved) ? saved : getAutoTheme();
-
-    function applyThemeUi() {
-      const p = PALETTES[theme];
-      document.documentElement.dataset.streamTheme = theme;
-      themeBtn!.textContent = p.label;
-
-      themeBtn!.className = p.darkUi
-        ? "pixel-float-btn bg-slate-900/90 hover:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-100 cursor-pointer"
-        : "pixel-float-btn bg-white/95 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer";
-    }
-
-    const onThemeClick = (e: MouseEvent) => {
-      e.stopPropagation();
-      const idx = THEME_ORDER.indexOf(theme);
-      theme = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
-      window.sessionStorage.setItem("jipai-stream-theme", theme);
-      applyThemeUi();
-      rebuildStaticLayer();
-      drawDynamic();
-    };
-    themeBtn.addEventListener("click", onThemeClick);
-
-    // 每颗逻辑像素固定 5x5 CSS px，保持清晰复古像素颗粒感且永不拉伸
-    const PIXEL_SIZE = 5;
-    let pxW = Math.max(80, Math.ceil(window.innerWidth / PIXEL_SIZE));
-    let pxH = Math.max(80, Math.ceil(window.innerHeight / PIXEL_SIZE));
-    let stripLeft = 0;
-    let stripW = pxW;
-
-    const staticCtx = staticCanvas.getContext("2d", { alpha: false })!;
-    const animCtx = animCanvas.getContext("2d")!;
-
-    // 固定河道：沿着画面左侧（约 16% 宽度处，窄屏移到右侧边缘留白处）自上而下优雅流淌
-    function riverCenterX(ny: number) {
-      const baseRatio = pxW < 150 ? 0.82 : 0.16;
-      const sway = Math.min(pxW * 0.045, 14);
-      return pxW * baseRatio + sway * Math.sin(ny * Math.PI * 1.85 + 0.3);
-    }
-
-    function riverHalfW(ny: number) {
-      const base = Math.max(12, Math.min(pxW * 0.068, 22));
-      return base + 2.2 * Math.sin(ny * Math.PI * 2.4);
-    }
-
-    // 精确计算河道动态走廊的水平包围盒（包含两岸摇曳花、涟漪与萤火虫）
-    function updateStripBounds() {
-      let minX = pxW;
-      let maxX = 0;
-      const pad = 34;
-      for (let i = 0; i <= 20; i++) {
-        const ny = i / 20;
-        const cx = riverCenterX(ny);
-        const hw = riverHalfW(ny);
-        if (cx - hw - pad < minX) minX = cx - hw - pad;
-        if (cx + hw + pad > maxX) maxX = cx + hw + pad;
-      }
-      stripLeft = Math.max(0, Math.floor(minX));
-      const stripRight = Math.min(pxW, Math.ceil(maxX));
-      stripW = Math.max(1, stripRight - stripLeft);
-
-      staticCanvas!.width = pxW;
-      staticCanvas!.height = pxH;
-      staticCanvas!.style.width = `${pxW * PIXEL_SIZE}px`;
-      staticCanvas!.style.height = `${pxH * PIXEL_SIZE}px`;
-
-      animCanvas!.width = stripW;
-      animCanvas!.height = pxH;
-      animCanvas!.style.left = `${stripLeft * PIXEL_SIZE}px`;
-      animCanvas!.style.width = `${stripW * PIXEL_SIZE}px`;
-      animCanvas!.style.height = `${pxH * PIXEL_SIZE}px`;
-    }
-
-    // 确定性伪随机，resize 时草和花不会乱跳
-    function hash(n: number) {
-      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
-      return s - Math.floor(s);
-    }
-
-    const grass = Array.from({ length: 140 }, (_, i) => ({
-      ny: hash(i * 3 + 1),
-      side: i % 2 === 0 ? -1 : 1,
-      // 紧邻两岸与散落全屏草地混合
-      nearBank: i < 80,
-      dist: 3 + Math.floor(hash(i * 3 + 2) * 18),
-      nx: hash(i * 3 + 5),
-      shade: (i % 3) as 0 | 1 | 2,
-    }));
-
-    const flowers = Array.from({ length: 34 }, (_, i) => ({
-      ny: hash(i * 7 + 11),
-      side: i % 2 === 0 ? -1 : 1,
-      nearBank: i < 24,
-      dist: 4 + Math.floor(hash(i * 7 + 13) * 16),
-      nx: hash(i * 7 + 17),
-      colorIdx: (i % 3) as 0 | 1 | 2,
-      phase: i * 1.37,
-    }));
-
-    const stones = [
-      { ny: 0.14, lane: -0.45, w: 5, h: 3 },
-      { ny: 0.33, lane: 0.38, w: 6, h: 3 },
-      { ny: 0.54, lane: -0.32, w: 5, h: 3 },
-      { ny: 0.74, lane: 0.42, w: 6, h: 4 },
-      { ny: 0.9, lane: -0.25, w: 4, h: 3 },
-    ];
-
-    const sparkles = Array.from({ length: 38 }, (_, i) => ({
-      ny: hash(i * 11 + 1),
-      lane: -0.72 + hash(i * 11 + 2) * 1.44,
-      len: 2 + (i % 4),
-      speed: 0.045 + (i % 3) * 0.018,
-    }));
-
-    const leaves = [
-      { ny: 0.15, lane: -0.28, speed: 0.032 },
-      { ny: 0.52, lane: 0.25, speed: 0.026 },
-      { ny: 0.84, lane: -0.1, speed: 0.03 },
-    ];
-
-    interface Fish {
-      ny: number;
-      lane: number;
-      dir: 1 | -1;
-      baseSpeed: number;
-      boost: number;
-      phase: number;
-    }
-
-    const fishes: Fish[] = [
-      { ny: 0.2, lane: -0.24, dir: 1, baseSpeed: 0.036, boost: 0, phase: 0 },
-      { ny: 0.55, lane: 0.28, dir: -1, baseSpeed: 0.03, boost: 0, phase: 2.1 },
-      { ny: 0.82, lane: 0.02, dir: 1, baseSpeed: 0.04, boost: 0, phase: 4.3 },
-    ];
-
-    const fireflies = Array.from({ length: 24 }, (_, i) => ({
-      ny: hash(i * 13 + 3),
-      side: i % 2 === 0 ? -1 : 1,
-      dist: 4 + Math.floor(hash(i * 13 + 5) * 26),
-      phase: i * 1.9,
-    }));
-
-    const ripples: { x: number; y: number; birth: number }[] = [];
-
-    const onWindowClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      // 点击链接、按钮、输入框等交互元素时不触发水面点击
-      if (target?.closest("a, button, input, textarea, summary, details")) return;
-
-      const rx = e.clientX / PIXEL_SIZE;
-      const ry = e.clientY / PIXEL_SIZE;
-      const ny = Math.max(0, Math.min(1, ry / pxH));
-      const cx = riverCenterX(ny);
-      const hw = riverHalfW(ny);
-
-      // 仅在点击到小溪水面附近时触发涟漪和惊鱼
-      if (Math.abs(rx - cx) > hw + 6) return;
-
-      const now = performance.now() * 0.001;
-      ripples.push({ x: rx, y: ry, birth: now });
-      if (ripples.length > 6) ripples.shift();
-
-      for (const f of fishes) {
-        const fy = f.ny * pxH;
-        const fx = riverCenterX(f.ny) + f.lane * (riverHalfW(f.ny) - 4);
-        const dist = Math.hypot(fx - rx, fy - ry);
-        if (dist < 48) {
-          f.dir = fy >= ry ? 1 : -1;
-          f.boost = 0.18;
-        }
-      }
-
-      // 交互瞬间立即切入高帧率爆发模式，让涟漪与惊鱼丝滑响应
-      kickBoostFrame();
-    };
-    window.addEventListener("click", onWindowClick);
-
-    const IDLE_INTERVAL = 83;  // ~12 FPS 平时舒缓省电
-    const BOOST_INTERVAL = 22; // ~45 FPS 点击涟漪 / 惊鱼时临时拉高帧率
-    let lastTime = 0;
-    let loopTimer = 0;
-    let running = false;
-
-    function rebuildStaticLayer() {
-      const p = PALETTES[theme];
-      staticCtx.imageSmoothingEnabled = false;
-
-      // 1. 全屏柔和像素草地
-      staticCtx.fillStyle = p.grassBg;
-      staticCtx.fillRect(0, 0, pxW, pxH);
-
-      // 2. 贯穿全屏的固定纵向小溪
-      for (let y = 0; y < pxH; y++) {
-        const ny = y / pxH;
-        const cx = Math.round(riverCenterX(ny));
-        const hw = Math.round(riverHalfW(ny));
-
-        staticCtx.fillStyle = p.grassMid;
-        staticCtx.fillRect(cx - hw - 5, y, hw * 2 + 10, 1);
-
-        staticCtx.fillStyle = p.sand;
-        staticCtx.fillRect(cx - hw - 2, y, hw * 2 + 4, 1);
-
-        staticCtx.fillStyle = p.waterShallow;
-        staticCtx.fillRect(cx - hw, y, hw * 2, 1);
-
-        staticCtx.fillStyle = p.waterMid;
-        staticCtx.fillRect(cx - hw + 3, y, Math.max(1, hw * 2 - 6), 1);
-
-        staticCtx.fillStyle = p.waterDeep;
-        staticCtx.fillRect(cx - hw + 7, y, Math.max(1, hw * 2 - 14), 1);
-      }
-
-      // 3. 岸边与草地小草簇
-      for (const g of grass) {
-        const gy = Math.round(g.ny * pxH);
-        const cx = Math.round(riverCenterX(g.ny));
-        const hw = Math.round(riverHalfW(g.ny));
-        const gx = g.nearBank
-          ? cx + g.side * (hw + g.dist)
-          : Math.round(g.nx * pxW);
-        if (Math.abs(gx - cx) < hw + 3) continue;
-        if (gx < 1 || gx > pxW - 3 || gy < 1 || gy > pxH - 3) continue;
-        staticCtx.fillStyle = p.grassTufts[g.shade];
-        staticCtx.fillRect(gx, gy, 1, 2);
-        staticCtx.fillRect(gx + 1, gy + 1, 1, 1);
-      }
-
-      // 4a. 远岸静花画进静态层（0 FPS 零开销）
-      for (const fl of flowers) {
-        if (fl.nearBank) continue;
-        const fy = Math.round(fl.ny * pxH);
-        const cx = Math.round(riverCenterX(fl.ny));
-        const hw = Math.round(riverHalfW(fl.ny));
-        const fx = Math.round(fl.nx * pxW);
-        if (Math.abs(fx - cx) < hw + 4) continue;
-        if (fx < 3 || fx > pxW - 3 || fy < 3 || fy > pxH - 3) continue;
-        staticCtx.fillStyle = p.flowerStem;
-        staticCtx.fillRect(fx, fy, 1, 2);
-        staticCtx.fillStyle = p.flowers[fl.colorIdx];
-        staticCtx.fillRect(fx, fy - 1, 1, 1);
-        staticCtx.fillRect(fx - 1, fy, 1, 1);
-        staticCtx.fillRect(fx + 1, fy, 1, 1);
-      }
-
-      // 5. 水底鹅卵石
-      for (const st of stones) {
-        const sy = Math.round(st.ny * pxH);
-        const sx = Math.round(
-          riverCenterX(st.ny) + st.lane * (riverHalfW(st.ny) - 4)
-        );
-        staticCtx.fillStyle = p.stoneDark;
-        staticCtx.fillRect(sx, sy, st.w, st.h);
-        staticCtx.fillStyle = p.stoneLight;
-        staticCtx.fillRect(sx + 1, sy, Math.max(1, st.w - 2), 1);
-      }
-    }
-
-    const resize = () => {
-      pxW = Math.max(80, Math.ceil(window.innerWidth / PIXEL_SIZE));
-      pxH = Math.max(80, Math.ceil(window.innerHeight / PIXEL_SIZE));
-      updateStripBounds();
-      rebuildStaticLayer();
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    function drawDynamic() {
-      if (document.hidden) return;
-
-      const nowMs = performance.now();
-      const time = nowMs * 0.001;
-      const dt = Math.min(lastTime ? time - lastTime : 0.08, 0.15);
-      lastTime = time;
-
-      const p = PALETTES[theme];
-      animCtx.imageSmoothingEnabled = false;
-      animCtx.clearRect(0, 0, stripW, pxH);
-
-      // 4b. 岸边微风轻摇的像素小野花（仅画在窄河道动态层内）
-      for (const fl of flowers) {
-        if (!fl.nearBank) continue;
-        const fy = Math.round(fl.ny * pxH);
-        const cx = Math.round(riverCenterX(fl.ny));
-        const hw = Math.round(riverHalfW(fl.ny));
-        const fx = cx + fl.side * (hw + fl.dist) - stripLeft;
-        if (fx < 2 || fx > stripW - 3 || fy < 3 || fy > pxH - 3) continue;
-        const sway = Math.sin(time * 1.8 + fl.phase) > 0.65 ? 1 : 0;
-        animCtx.fillStyle = p.flowerStem;
-        animCtx.fillRect(fx, fy, 1, 2);
-        animCtx.fillStyle = p.flowers[fl.colorIdx];
-        animCtx.fillRect(fx + sway, fy - 1, 1, 1);
-        animCtx.fillRect(fx + sway - 1, fy, 1, 1);
-        animCtx.fillRect(fx + sway + 1, fy, 1, 1);
-      }
-
-      // 6. 水底像素小鱼影
-      let hasBoost = false;
-      for (const f of fishes) {
-        const speed = f.baseSpeed + f.boost;
-        f.ny += f.dir * speed * dt;
-        f.boost *= Math.pow(0.15, dt);
-        if (f.boost < 0.004) f.boost = 0;
-        else hasBoost = true;
-
-        if (f.ny > 1.06) f.ny = -0.06;
-        if (f.ny < -0.06) f.ny = 1.06;
-
-        const clampedNy = Math.max(0, Math.min(1, f.ny));
-        const fy = Math.round(f.ny * pxH);
-        const fx =
-          Math.round(
-            riverCenterX(clampedNy) +
-              f.lane * (riverHalfW(clampedNy) - 5) +
-              Math.sin(time * 2.2 + f.phase) * 0.9
-          ) - stripLeft;
-        const tailWag =
-          Math.sin(time * (f.boost > 0.02 ? 22 : 7) + f.phase) > 0 ? 1 : -1;
-
-        animCtx.fillStyle = p.fishBody;
-        animCtx.fillRect(fx, fy, 2, 4);
-        animCtx.fillRect(fx, f.dir > 0 ? fy + 4 : fy - 1, 1, 1);
-        animCtx.fillStyle = p.fishFin;
-        const tailY = f.dir > 0 ? fy - 1 : fy + 4;
-        animCtx.fillRect(fx + (tailWag > 0 ? 0 : 1), tailY, 1, 1);
-        animCtx.fillRect(fx + (tailWag > 0 ? -1 : 2), tailY - f.dir, 1, 1);
-      }
-
-      // 7. 顺流而下的像素波光
-      animCtx.fillStyle = p.sparkle;
-      for (const sp of sparkles) {
-        const ny = (sp.ny + time * sp.speed) % 1;
-        const sy = Math.round(ny * pxH);
-        const sx =
-          Math.round(riverCenterX(ny) + sp.lane * (riverHalfW(ny) - 3)) -
-          stripLeft;
-        animCtx.fillRect(sx, sy, 1, sp.len);
-      }
-
-      // 8. 漂流绿叶
-      for (const leaf of leaves) {
-        const ny = (leaf.ny + time * leaf.speed) % 1;
-        const ly = Math.round(ny * pxH);
-        const bob = Math.round(Math.sin(time * 2.2 + leaf.ny * 10) * 0.8);
-        const lx =
-          Math.round(
-            riverCenterX(ny) + leaf.lane * (riverHalfW(ny) - 4) + bob
-          ) - stripLeft;
-        animCtx.fillStyle = p.leafMain;
-        animCtx.fillRect(lx, ly, 3, 2);
-        animCtx.fillStyle = p.leafHi;
-        animCtx.fillRect(lx + 1, ly, 1, 1);
-      }
-
-      // 9. 点击水面像素涟漪
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const r = ripples[i];
-        const age = time - r.birth;
-        if (age > 1.0) {
-          ripples.splice(i, 1);
-          continue;
-        }
-        const rx = Math.round(r.x) - stripLeft;
-        const ry = Math.round(r.y);
-        const rad = Math.round(2 + age * 9);
-        const alpha = (1 - age) * 0.9;
-        animCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-        animCtx.fillRect(rx - rad, ry, 2, 1);
-        animCtx.fillRect(rx + rad - 1, ry, 2, 1);
-        const span = Math.max(2, Math.round(rad * 1.1));
-        animCtx.fillRect(rx - Math.round(span / 2), ry - Math.round(rad * 0.5), span, 1);
-        animCtx.fillRect(rx - Math.round(span / 2), ry + Math.round(rad * 0.5), span, 1);
-      }
-
-      // 10. 夜晚萤火虫
-      if (theme === "night") {
-        for (const ff of fireflies) {
-          const glow = Math.pow(0.5 + 0.5 * Math.sin(time * 2.4 + ff.phase), 2.5);
-          if (glow < 0.15) continue;
-          const fy = Math.round(ff.ny * pxH + Math.sin(time * 0.9 + ff.phase) * 3);
-          const clampedNy = Math.max(0, Math.min(1, fy / pxH));
-          const fx =
-            Math.round(
-              riverCenterX(clampedNy) +
-                ff.side * (riverHalfW(clampedNy) + ff.dist) +
-                Math.cos(time * 1.3 + ff.phase) * 2
-            ) - stripLeft;
-          if (fx < 2 || fx > stripW - 2 || fy < 2 || fy > pxH - 2) continue;
-          animCtx.fillStyle = `rgba(254, 240, 138, ${glow * 0.35})`;
-          animCtx.fillRect(fx - 1, fy - 1, 3, 3);
-          animCtx.fillStyle = `rgba(254, 249, 195, ${glow})`;
-          animCtx.fillRect(fx, fy, 1, 1);
-        }
-      }
-
-      return hasBoost || ripples.length > 0;
-    }
-
-    function scheduleNext(isBurst: boolean) {
-      if (!running || document.hidden) return;
-      loopTimer = window.setTimeout(() => {
-        loopTimer = 0;
-        const burst = Boolean(drawDynamic());
-        scheduleNext(burst);
-      }, isBurst ? BOOST_INTERVAL : IDLE_INTERVAL);
-    }
-
-    function kickBoostFrame() {
-      if (!running || document.hidden) return;
-      if (loopTimer) {
-        window.clearTimeout(loopTimer);
-        loopTimer = 0;
-      }
-      const burst = Boolean(drawDynamic());
-      scheduleNext(burst);
-    }
-
-    const startLoop = () => {
-      if (running) return;
-      running = true;
-      lastTime = 0;
-      const burst = Boolean(drawDynamic());
-      scheduleNext(burst);
-    };
-
-    const stopLoop = () => {
-      running = false;
-      if (loopTimer) {
-        window.clearTimeout(loopTimer);
-        loopTimer = 0;
-      }
-    };
-
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        stopLoop();
-      } else {
-        startLoop();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-
-    const surfaceBtn = document.querySelector<HTMLButtonElement>(
-      "[data-surface-mode-btn]"
-    );
-
-    const SURFACE_KEY = "jipai-surface-mode";
-    let surfaceMode: "frosted" | "dither" =
-      localStorage.getItem(SURFACE_KEY) === "dither" ? "dither" : "frosted";
-
-    const applySurfaceUi = () => {
-      if (surfaceMode === "dither") {
-        document.documentElement.dataset.surfaceMode = "dither";
-      } else {
-        delete document.documentElement.dataset.surfaceMode;
-      }
-      if (surfaceBtn) {
-        surfaceBtn.textContent = surfaceMode === "dither" ? "▦ 抖动" : "◌ 磨砂";
-        surfaceBtn.style.backgroundColor = "var(--ui-surface)";
-        surfaceBtn.style.color = "var(--ui-text)";
-      }
-    };
-
-    const onSurfaceClick = (e: MouseEvent) => {
-      e.stopPropagation();
-      surfaceMode = surfaceMode === "dither" ? "frosted" : "dither";
-      try {
-        localStorage.setItem(SURFACE_KEY, surfaceMode);
-      } catch {
-        // ignore storage errors
-      }
-      applySurfaceUi();
-    };
-
-    surfaceBtn?.addEventListener("click", onSurfaceClick);
-
-    applyThemeUi();
-    applySurfaceUi();
-    startLoop();
-
-    document.addEventListener(
-      "astro:before-swap",
-      () => {
-        stopLoop();
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-        window.removeEventListener("resize", resize);
-        window.removeEventListener("click", onWindowClick);
-        themeBtn.removeEventListener("click", onThemeClick);
-        surfaceBtn?.removeEventListener("click", onSurfaceClick);
-      },
-      { once: true }
-    );
-  }
-
-  document.addEventListener("astro:page-load", initFullScreenPixelStream);
+  import "@src/scripts/scene";
 </script>

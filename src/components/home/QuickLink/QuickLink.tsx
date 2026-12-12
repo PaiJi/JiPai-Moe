@@ -15,7 +15,7 @@ export default function QuickLink({
     <a href={href}>
       <div
         className={clsx(
-          "quick-link-card p-6 h-full group transition hover:drop-shadow-2xl",
+          "quick-link-card p-3.5 sm:p-6 h-full group transition hover:drop-shadow-2xl",
           ContainerStyle
         )}
         style={{ backgroundColor: lightenColor(primaryColor, 0.1) }}

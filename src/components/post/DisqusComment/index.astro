@@ -25,20 +25,36 @@ const {
 <script>
   import DisqusJS from "disqusjs/es2015";
 
+  let activeInstance: DisqusJS | null = null;
+
+  function destroyDisqusJS() {
+    if (!activeInstance) return;
+    try {
+      activeInstance.destroy();
+    } catch {
+      // 忽略已卸载节点的清理异常
+    }
+    activeInstance = null;
+  }
+
   function initDisqusJS() {
+    destroyDisqusJS();
+
     const targetEle = document.getElementById("disqusjs");
     if (!targetEle) return;
 
     const shortname = targetEle.dataset.shortname || "paiji";
     const siteName = targetEle.dataset.siteName || "JiPai Store";
     const nocomment = targetEle.dataset.nocomment;
+    // 去掉 query 和 hash，避免带参数（如 ?holiday=...）时把同一篇文章拆成不同评论帖
+    const pageUrl = `${window.location.origin}${window.location.pathname}`;
 
     const disqusjs = new DisqusJS({
       shortname,
       siteName,
-      identifier: "",
-      url: "",
-      title: "",
+      identifier: pageUrl,
+      url: pageUrl,
+      title: document.title,
       api: "https://disqus.skk.moe/disqus/",
       apikey:
         "XmzmGKEBpV11VlOd0K8QJnDOIsJRsW6y9vf6DO6Nw2MkWXkSGvqYSReey9btEU7U",
@@ -47,8 +63,10 @@ const {
       ...(nocomment ? { nocomment } : {}),
     });
 
+    activeInstance = disqusjs;
     disqusjs.render(targetEle);
   }
 
   document.addEventListener("astro:page-load", initDisqusJS);
+  document.addEventListener("astro:before-swap", destroyDisqusJS);
 </script>

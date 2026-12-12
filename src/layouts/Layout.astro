@@ -7,6 +7,8 @@ import Tab from "@layouts/layout/Tab.astro";
 import PixelStream from "@components/PixelStream.astro";
 import Umami from "./track/Umami.astro";
 import GA4 from "./track/GA4.astro";
+import { fetchShanghaiSeason } from "@utils/season";
+import { getShanghaiHoliday } from "@utils/holiday";
 
 interface Props {
   title?: string;
@@ -15,10 +17,18 @@ interface Props {
 }
 const { title, description, hideSidebar = false } = Astro.props;
 const hasCustomSidebar = Astro.slots.has("sidebar");
+const defaultSeason = await fetchShanghaiSeason();
+const defaultHoliday = getShanghaiHoliday();
 ---
 
 <!doctype html>
-<html lang="zh-Hans">
+<html
+  lang="zh-Hans"
+  data-default-season={defaultSeason}
+  data-stream-season={defaultSeason}
+  data-default-holiday={defaultHoliday}
+  data-holiday={defaultHoliday}
+>
   <head>
     <BaseHead
       title={title ? `${title} | ${SITE_TITLE}` : SITE_TITLE}
@@ -29,15 +39,15 @@ const hasCustomSidebar = Astro.slots.has("sidebar");
   <body>
     <PixelStream />
 
-    <div class="relative z-10 mx-auto max-w-2xl lg:max-w-[1160px] px-4 sm:px-6 md:mt-8 flex flex-col lg:flex-row lg:items-start gap-5 lg:gap-10 mb-14">
+    <div data-scene-layout class="relative z-10 mx-auto max-w-2xl lg:max-w-[1160px] px-4 sm:px-6 mt-[88px] lg:mt-16 flex flex-col lg:flex-row lg:items-start gap-5 lg:gap-10 mb-14">
       {
         !hideSidebar &&
           (hasCustomSidebar ? (
-            <aside class="lg:w-[260px] xl:w-[280px] shrink-0 lg:self-stretch lg:flex lg:flex-col mt-4 lg:mt-0">
+            <aside class="lg:w-[260px] xl:w-[280px] shrink-0 lg:self-stretch lg:flex lg:flex-col">
               <slot name="sidebar" />
             </aside>
           ) : (
-            <aside class="site-profile-aside lg:w-[260px] xl:w-[280px] shrink-0 lg:sticky lg:top-8 mt-4 lg:mt-0 flex flex-col items-stretch overflow-hidden transition-colors">
+            <aside class="site-profile-aside lg:w-[260px] xl:w-[280px] shrink-0 lg:sticky lg:top-8 flex flex-col items-stretch overflow-hidden transition-colors">
               <Header client:idle />
             </aside>
           ))

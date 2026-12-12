@@ -1,0 +1,367 @@
+---
+---
+
+{/* 节日彩蛋层：平时完全隐藏，仅在 html[data-holiday="christmas" | "newyear"] 时出现 */}
+<div
+  data-holiday-stage
+  class="holiday-stage pointer-events-none absolute inset-x-0 bottom-0 h-[var(--pine-space,240px)] select-none z-25"
+  aria-hidden="true"
+>
+  {/* 🌕 夜晚像素月亮（圣诞/新年夜晚升起在树梢高空） */}
+  <div class="holiday-moon">
+    <svg
+      width="32"
+      height="32"
+      viewBox="0 0 16 16"
+      shape-rendering="crispEdges"
+      class="block"
+    >
+      {/* 像素圆形月亮主体 */}
+      <path
+        fill="#fef08a"
+        d="M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2Z"
+      />
+      {/* 亮面高光 */}
+      <path
+        fill="#fefce8"
+        d="M5 2h5v1h2v2h1v3h-1V6h-1V4H9V3H5Z"
+      />
+      {/* 像素环形山阴影 */}
+      <rect x="4" y="6" width="2" height="2" fill="#fde047" />
+      <rect x="9" y="8" width="3" height="2" fill="#fde047" />
+      <rect x="6" y="11" width="2" height="2" fill="#eab308" opacity="0.55" />
+      <rect x="11" y="5" width="1" height="1" fill="#eab308" opacity="0.45" />
+    </svg>
+  </div>
+
+  {/* 🎄 圣诞节：高空掠过月亮的像素圣诞老人雪橇 + 空投礼物 + 树下礼盒 */}
+  <div class="holiday-christmas">
+    <div class="santa-sky pointer-events-none absolute inset-0 overflow-x-clip">
+      <div data-santa-sleigh class="santa-sleigh">
+        <svg
+          width="56"
+          height="20"
+          viewBox="0 0 28 10"
+          shape-rendering="crispEdges"
+          class="block"
+        >
+          {/* 驯鹿 + 红鼻子鲁道夫 */}
+          <path fill="#92400e" d="M19 4h4v3h-4zm2-2h2v2h-2zm-2 5h1v2h-1zm3 0h1v2h-1z" />
+          <rect x="20" y="1" width="1" height="1" fill="#d97706" />
+          <rect x="22" y="1" width="1" height="1" fill="#d97706" />
+          <rect x="23" y="3" width="1" height="1" fill="#ef4444" />
+          {/* 缰绳 */}
+          <rect x="13" y="5" width="6" height="1" fill="#facc15" />
+          {/* 圣诞老人 + 红色雪橇 */}
+          <rect x="5" y="1" width="3" height="2" fill="#ef4444" />
+          <rect x="4" y="1" width="1" height="1" fill="#ffffff" />
+          <rect x="5" y="3" width="3" height="2" fill="#fed7aa" />
+          <rect x="6" y="4" width="2" height="1" fill="#ffffff" />
+          <path fill="#dc2626" d="M2 5h11v3H2z" />
+          <rect x="3" y="4" width="2" height="1" fill="#22c55e" />
+          <rect x="9" y="4" width="2" height="1" fill="#facc15" />
+          <path fill="#facc15" d="M1 8h13v1H1zm12-1h2v1h-2z" />
+        </svg>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      data-holiday-gift
+      class="holiday-prop holiday-gift pointer-events-auto absolute bottom-[6px] w-[18px] h-[18px] cursor-pointer"
+      title="点开圣诞礼物盒 🎁"
+      aria-label="点开圣诞礼物盒"
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 12 12"
+        shape-rendering="crispEdges"
+        class="w-full h-full block"
+      >
+        <path fill="#facc15" d="M3 1h2v1H3zm4 0h2v1H7zM4 2h4v1H4z" />
+        <rect x="1" y="3" width="10" height="2" fill="#ef4444" />
+        <rect x="2" y="5" width="8" height="7" fill="#dc2626" />
+        <rect x="5" y="3" width="2" height="9" fill="#facc15" />
+        <rect x="2" y="7" width="8" height="2" fill="#facc15" />
+        <rect x="2" y="3" width="2" height="1" fill="#fca5a5" />
+      </svg>
+    </button>
+  </div>
+
+  {/* 🎆 新年：导航栏左右像素红灯笼 + 可点击像素烟花筒 */}
+  <div class="holiday-newyear">
+    {["left", "right"].map((side) => (
+      <div class={`ny-lantern ny-lantern-${side}`}>
+        <svg
+          width="16"
+          height="24"
+          viewBox="0 0 10 15"
+          shape-rendering="crispEdges"
+          class="block"
+        >
+          <rect x="4" y="0" width="2" height="2" fill="#facc15" />
+          <rect x="2" y="2" width="6" height="1" fill="#f59e0b" />
+          <path fill="#dc2626" d="M1 3h8v7H1z" />
+          <path fill="#ef4444" d="M2 3h6v7H2z" />
+          <rect x="4" y="3" width="2" height="7" fill="#f97316" />
+          <rect x="4" y="5" width="2" height="2" fill="#fef08a" />
+          <rect x="2" y="10" width="6" height="1" fill="#f59e0b" />
+          <rect x="4" y="11" width="2" height="3" fill="#ef4444" />
+          <rect x="4" y="14" width="2" height="1" fill="#facc15" />
+        </svg>
+      </div>
+    ))}
+
+    <button
+      type="button"
+      data-holiday-firework
+      class="holiday-prop holiday-firework pointer-events-auto absolute bottom-[6px] w-[14px] h-[20px] cursor-pointer"
+      title="点一下放一发新年像素烟花 🎆"
+      aria-label="点一下放新年像素烟花"
+    >
+      <svg
+        width="14"
+        height="20"
+        viewBox="0 0 9 13"
+        shape-rendering="crispEdges"
+        class="w-full h-full block"
+      >
+        <rect class="ny-spark" x="4" y="0" width="1" height="2" fill="#fef08a" />
+        <rect x="4" y="2" width="1" height="2" fill="#94a3b8" />
+        <rect x="2" y="4" width="5" height="8" fill="#dc2626" />
+        <rect x="3" y="4" width="3" height="8" fill="#ef4444" />
+        <rect x="2" y="6" width="5" height="1" fill="#facc15" />
+        <rect x="2" y="9" width="5" height="1" fill="#facc15" />
+        <rect x="1" y="12" width="7" height="1" fill="#78350f" />
+      </svg>
+    </button>
+  </div>
+
+  {/* 烟花 / 礼盒彩屑 / 空投降落伞礼物动态层 */}
+  <div data-holiday-fx class="pointer-events-none absolute inset-0 overflow-x-clip"></div>
+</div>
+
+<style is:global>
+  .holiday-christmas,
+  .holiday-newyear,
+  .holiday-moon {
+    display: none;
+  }
+
+  html[data-holiday="christmas"] .holiday-christmas {
+    display: block;
+  }
+
+  html[data-holiday="newyear"] .holiday-newyear {
+    display: block;
+  }
+
+  /* 夜晚升起的高空像素满月 */
+  html[data-stream-theme="night"]:is([data-holiday="christmas"], [data-holiday="newyear"]) .holiday-moon {
+    display: block;
+    position: absolute;
+    top: 10px;
+    right: 12%;
+    z-index: 1;
+    filter: drop-shadow(0 0 8px rgba(254, 240, 138, 0.7)) drop-shadow(0 0 18px rgba(250, 204, 21, 0.35));
+    animation: moon-glow 4.5s steps(4, end) infinite;
+  }
+
+  @keyframes moon-glow {
+    0%, 100% { opacity: 0.92; }
+    50% { opacity: 1; }
+  }
+
+  .holiday-prop {
+    left: 44%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    transform: translateX(-50%);
+    transition: transform 0.14s steps(3, end), filter 0.14s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .holiday-prop:hover {
+      transform: translateX(-50%) translateY(-2px);
+      filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.85));
+    }
+  }
+
+  .holiday-stage {
+    container-type: inline-size;
+  }
+
+  /* 圣诞老人高空波浪弧线飞行（左低爬升 → 高空掠过月亮 → 轻俯冲离开） */
+  @keyframes santa-fly {
+    0% {
+      transform: translate3d(-68px, 64px, 0) rotate(-14deg);
+      opacity: 0;
+    }
+    7% {
+      opacity: 0.98;
+    }
+    28% {
+      transform: translate3d(26cqw, 24px, 0) rotate(-8deg);
+      opacity: 0.98;
+    }
+    52% {
+      transform: translate3d(54cqw, 10px, 0) rotate(2deg);
+      opacity: 0.98;
+    }
+    76% {
+      transform: translate3d(82cqw, 22px, 0) rotate(-5deg);
+      opacity: 0.98;
+    }
+    93% {
+      opacity: 0.98;
+    }
+    100% {
+      transform: translate3d(calc(100cqw + 68px), 4px, 0) rotate(-10deg);
+      opacity: 0;
+    }
+  }
+
+  .santa-sleigh {
+    position: absolute;
+    top: 6px;
+    left: 0;
+    z-index: 4;
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  .santa-sleigh.is-flying {
+    animation: santa-fly 7.8s linear forwards;
+  }
+
+  /* 圣诞老人空投的降落伞小礼物（由 Web Animations API 驱动下落） */
+  .santa-drop-gift {
+    position: absolute;
+    top: 34px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    z-index: 15;
+    will-change: transform, opacity;
+  }
+
+  .santa-drop-gift.is-landed .gift-chute {
+    display: none;
+  }
+
+  /* 地上圣诞礼盒偶尔轻晃提示可点 */
+  @keyframes gift-wiggle {
+    0%, 84%, 100% { transform: translateX(-50%) rotate(0deg); }
+    88% { transform: translateX(-50%) translateY(-2px) rotate(-6deg); }
+    92% { transform: translateX(-50%) translateY(-2px) rotate(6deg); }
+    96% { transform: translateX(-50%) rotate(-3deg); }
+  }
+
+  .holiday-gift {
+    animation: gift-wiggle 4.2s steps(4, end) infinite;
+  }
+
+  /* 新年左右红灯笼 */
+  @keyframes lantern-sway {
+    0%, 100% {
+      transform: rotate(-5deg);
+    }
+    50% {
+      transform: rotate(5deg);
+    }
+  }
+
+  .ny-lantern {
+    position: absolute;
+    bottom: -18px;
+    transform-origin: top center;
+    animation: lantern-sway 3.2s steps(6, end) infinite;
+    z-index: 30;
+  }
+
+  .ny-lantern-left {
+    left: 10px;
+  }
+
+  .ny-lantern-right {
+    right: 10px;
+    animation-delay: -1.4s;
+  }
+
+  html[data-stream-theme="night"] .ny-lantern {
+    filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.75));
+  }
+
+  @keyframes spark-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .ny-spark {
+    animation: spark-blink 0.5s steps(2, end) infinite;
+  }
+
+  /* 像素彩屑与烟花粒子（由 Web Animations API 驱动） */
+  .holiday-spark {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  /* 节日祝福气泡 */
+  @keyframes holiday-toast-pop {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 4px);
+    }
+    14% {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    82% {
+      opacity: 1;
+      transform: translate(-50%, -3px);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -6px);
+    }
+  }
+
+  .holiday-toast {
+    position: absolute;
+    bottom: 34px;
+    left: var(--toast-left, 44%);
+    padding: 2px 8px;
+    font-size: 11px;
+    line-height: 1.35;
+    font-weight: 700;
+    white-space: nowrap;
+    background: var(--ui-note-bg);
+    color: var(--ui-note-text);
+    border: 2px solid var(--ui-border);
+    box-shadow: 2px 2px 0 var(--ui-shadow);
+    pointer-events: none;
+    z-index: 40;
+    animation: holiday-toast-pop 1.9s steps(10, end) forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .santa-sleigh.is-flying,
+    .santa-drop-gift,
+    .holiday-moon,
+    .ny-lantern,
+    .ny-spark,
+    .holiday-spark,
+    .holiday-toast {
+      animation: none;
+    }
+  }
+</style>

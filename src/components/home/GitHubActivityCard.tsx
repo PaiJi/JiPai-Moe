@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { FaGithub } from "react-icons/fa";
 import { ContainerStyle } from "@utils/define";
+import type { ContributionDay } from "@utils/github";
 
 interface GitHubEvent {
   id: string;
@@ -26,16 +26,6 @@ interface FormattedEvent {
   detail: string;
   url: string;
   timeAgo: string;
-}
-
-interface ContributionDay {
-  date: string;
-  count: number;
-  level: 0 | 1 | 2 | 3 | 4;
-}
-
-interface ContributionsResponse {
-  contributions: ContributionDay[];
 }
 
 function formatRelativeTime(iso: string): string {
@@ -150,20 +140,6 @@ async function fetchGitHubActivity(
     .slice(0, 3);
 }
 
-async function fetchContributions(
-  signal?: AbortSignal
-): Promise<ContributionDay[]> {
-  const res = await fetch(
-    "https://github-contributions-api.jogruber.de/v4/PaiJi?y=last",
-    { signal }
-  );
-  if (!res.ok) throw new Error("Contributions API unavailable");
-  const json = (await res.json()) as ContributionsResponse;
-  const all = json.contributions ?? [];
-  // 取最近 20 周（140 天），刚好铺满卡片宽度
-  return all.slice(-140);
-}
-
 const LEVEL_VARS = [
   "var(--gh-l0)",
   "var(--gh-l1)",
@@ -172,17 +148,17 @@ const LEVEL_VARS = [
   "var(--gh-l4)",
 ];
 
-export default function GitHubActivityCard() {
+export default function GitHubActivityCard({
+  contributions = [],
+}: {
+  contributions?: ContributionDay[];
+}) {
   const [view, setView] = useState<"feed" | "tiles">("feed");
   const [hoveredDay, setHoveredDay] = useState<ContributionDay | null>(null);
 
   const [events, setEvents] = useState<FormattedEvent[] | null>(null);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsError, setEventsError] = useState(false);
-
-  const [days, setDays] = useState<ContributionDay[] | null>(null);
-  const [tilesLoading, setTilesLoading] = useState(false);
-  const [tilesError, setTilesError] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -210,37 +186,9 @@ export default function GitHubActivityCard() {
     };
   }, []);
 
-  useEffect(() => {
-    if (view !== "tiles" || days !== null) return;
-
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 8000);
-
-    setTilesLoading(true);
-    setTilesError(false);
-
-    fetchContributions(controller.signal)
-      .then((data) => {
-        setDays(data);
-        setTilesLoading(false);
-      })
-      .catch(() => {
-        setTilesError(true);
-        setTilesLoading(false);
-      })
-      .finally(() => {
-        window.clearTimeout(timer);
-      });
-
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [view, days]);
-
   const primary = events?.[0];
   const rest = events?.slice(1) ?? [];
-  const totalRecent = days?.reduce((sum, d) => sum + d.count, 0) ?? 0;
+  const totalRecent = contributions.reduce((sum, d) => sum + d.count, 0);
 
   return (
     <div
@@ -371,13 +319,9 @@ export default function GitHubActivityCard() {
             )}
           </div>
         )
-      ) : tilesLoading ? (
-        <div className="my-auto text-sm font-mono text-slate-400">
-          正在加载贡献瓷砖...
-        </div>
-      ) : tilesError || !days || days.length === 0 ? (
+      ) : contributions.length === 0 ? (
         <div className="my-auto text-sm text-slate-500">
-          暂时无法加载贡献瓷砖，请稍后再试。
+          暂无贡献瓷砖数据。
         </div>
       ) : (
         <div className="my-auto pt-2 flex flex-col gap-3">
@@ -386,7 +330,7 @@ export default function GitHubActivityCard() {
             className="grid grid-flow-col grid-rows-7 gap-[3px] w-full"
             onMouseLeave={() => setHoveredDay(null)}
           >
-            {days.map((day) => (
+            {contributions.map((day) => (
               <div
                 key={day.date}
                 onMouseEnter={() => setHoveredDay(day)}
@@ -417,22 +361,6 @@ export default function GitHubActivityCard() {
           </div>
         </div>
       )}
-
-      <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-        <span className="inline-flex items-center gap-1.5">
-          <FaGithub />
-          <span>@PaiJi</span>
-        </span>
-        <a
-          href="https://github.com/PaiJi"
-          target="_blank"
-          rel="noreferrer"
-          className="hover:underline"
-          style={{ color: "var(--ui-accent-text)" }}
-        >
-          GitHub →
-        </a>
-      </div>
     </div>
   );
 }

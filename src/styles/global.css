@@ -91,6 +91,20 @@ body {
   -webkit-transform: translate3d(0, 0, 0);
 }
 
+@keyframes pixel-radar-pulse {
+  0%,
+  100% {
+    opacity: 0.14;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.pixel-radar-pulse {
+  animation: pixel-radar-pulse 2.2s steps(4, end) infinite;
+}
+
 @keyframes keep-distance {
   from {
     left: 0;
@@ -618,86 +632,80 @@ a.pixel-subcard:focus-visible,
 .pixel-sticky-title::before {
   content: "";
   display: inline-block;
-  width: 7px;
-  height: 7px;
-  background-color: var(--pin-color, var(--ui-note-pin));
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
+  background-color: var(--pin-color, var(--ui-note-pin));
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  /* 默认：Pixelarticons 翻开的书本（博客 / 文章 / 知识库） */
+  -webkit-mask-image: url("pixelarticons/svg/book-open-sharp.svg");
+  mask-image: url("pixelarticons/svg/book-open-sharp.svg");
 }
 
-/* 多样化像素徽标：形状 + 语义色 + 轻微自然倾角 */
+/* 多样化 Pixelarticons 24×24 设计师手绘像素图标 */
 .pixel-sticky-title[data-pin="diamond"] {
   --pin-color: #ef4444;
   transform: rotate(-1.3deg);
 }
+/* 坐标：Pixelarticons 地图定位针 */
 .pixel-sticky-title[data-pin="diamond"]::before {
-  width: 6px;
-  height: 6px;
-  transform: rotate(45deg);
+  -webkit-mask-image: url("pixelarticons/svg/map-pin.svg");
+  mask-image: url("pixelarticons/svg/map-pin.svg");
 }
 
 .pixel-sticky-title[data-pin="triangle"] {
   --pin-color: #8b5cf6;
   transform: rotate(0.9deg);
 }
+/* 碎碎念 / 评论区：Pixelarticons 像素对话气泡 */
 .pixel-sticky-title[data-pin="triangle"]::before {
-  width: 0;
-  height: 0;
-  background-color: transparent;
-  border-top: 4px solid transparent;
-  border-bottom: 4px solid transparent;
-  border-left: 7px solid var(--pin-color);
+  -webkit-mask-image: url("pixelarticons/svg/message-text-sharp.svg");
+  mask-image: url("pixelarticons/svg/message-text-sharp.svg");
 }
 
 .pixel-sticky-title[data-pin="plus"] {
   --pin-color: #10b981;
   transform: rotate(-0.8deg);
 }
+/* 最近在干什么 / 实验室：Pixelarticons 像素代码符号 */
 .pixel-sticky-title[data-pin="plus"]::before {
-  width: 8px;
-  height: 8px;
-  background-color: transparent;
-  background-image:
-    linear-gradient(var(--pin-color), var(--pin-color)),
-    linear-gradient(var(--pin-color), var(--pin-color));
-  background-position: center;
-  background-size:
-    100% 2px,
-    2px 100%;
-  background-repeat: no-repeat;
+  -webkit-mask-image: url("pixelarticons/svg/code.svg");
+  mask-image: url("pixelarticons/svg/code.svg");
 }
 
 .pixel-sticky-title[data-pin="bars"] {
   --pin-color: #f97316;
   transform: rotate(1.1deg);
 }
+/* 最近在玩什么：Pixelarticons 像素游戏手柄 */
 .pixel-sticky-title[data-pin="bars"]::before {
-  width: 7px;
-  height: 7px;
-  background-color: transparent;
-  background-image:
-    linear-gradient(var(--pin-color), var(--pin-color)),
-    linear-gradient(var(--pin-color), var(--pin-color));
-  background-position:
-    left center,
-    right center;
-  background-size: 2.5px 100%;
-  background-repeat: no-repeat;
+  -webkit-mask-image: url("pixelarticons/svg/gamepad-sharp.svg");
+  mask-image: url("pixelarticons/svg/gamepad-sharp.svg");
 }
 
 .pixel-sticky-title[data-pin="hollow"] {
   --pin-color: #ec4899;
   transform: rotate(-1deg);
 }
+/* 朋友们 / 关于：Pixelarticons 像素爱心 */
 .pixel-sticky-title[data-pin="hollow"]::before {
-  width: 7px;
-  height: 7px;
-  background-color: transparent;
-  border: 2px solid var(--pin-color);
+  -webkit-mask-image: url("pixelarticons/svg/heart.svg");
+  mask-image: url("pixelarticons/svg/heart.svg");
 }
 
 .pixel-sticky-title[data-pin="cyan"] {
   --pin-color: #06b6d4;
   transform: rotate(0.7deg);
+}
+/* 目录 / 游戏收藏墙：Pixelarticons 像素清单 */
+.pixel-sticky-title[data-pin="cyan"]::before {
+  -webkit-mask-image: url("pixelarticons/svg/list-box-sharp.svg");
+  mask-image: url("pixelarticons/svg/list-box-sharp.svg");
 }
 
 /* 夜晚模式下适当提亮深色徽标，保持高对比度 */
@@ -749,16 +757,62 @@ a.pixel-subcard:hover,
     2px 2px 0 0 var(--ui-shadow);
 }
 
-/* 左侧个人资料卡（8-bit 3px 阶梯缺角像素边框） */
+/* 左侧个人资料卡：外容器透明，由内部 .site-profile-chamfer 实现右下角 45° 剪角 + 描边 + 独立小三角 */
 .site-profile-aside {
   border: none !important;
-  background-color: var(--ui-surface-aside) !important;
-  box-shadow:
-    0 -3px 0 0 var(--ui-border),
-    0 3px 0 0 var(--ui-border),
-    -3px 0 0 0 var(--ui-border),
-    3px 0 0 0 var(--ui-border),
-    6px 6px 0 0 var(--ui-shadow) !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.site-profile-chamfer-wrap {
+  filter: drop-shadow(5px 5px 0 var(--ui-shadow));
+}
+
+.site-profile-chamfer {
+  padding: 2.5px;
+  background-color: var(--ui-border);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 28px),
+    calc(100% - 28px) 100%,
+    0 100%
+  );
+}
+
+.site-profile-chamfer-inner {
+  background-color: var(--ui-surface-aside);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 26.5px),
+    calc(100% - 26.5px) 100%,
+    0 100%
+  );
+}
+
+html[data-surface-mode="dither"] .site-profile-chamfer-inner {
+  background-color: var(--ui-dither-base) !important;
+  background-image:
+    linear-gradient(
+      45deg,
+      var(--ui-dither-dot) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--ui-dither-dot) 75%
+    ),
+    linear-gradient(
+      45deg,
+      var(--ui-dither-dot) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--ui-dither-dot) 75%
+    ) !important;
+  background-size: 4px 4px !important;
+  background-position:
+    0 0,
+    2px 2px !important;
 }
 
 .site-profile-portrait {
@@ -1056,4 +1110,32 @@ html[data-stream-theme="sunset"] .night-surface nav a:hover {
 
 html[data-stream-theme="night"] .fd-prose .expressive-code pre {
   filter: invert(0.92) hue-rotate(180deg);
+}
+
+/* Mastodon 碎碎念正文排版 */
+.mastodon-content p {
+  margin: 0;
+}
+
+.mastodon-content p + p {
+  margin-top: 0.4rem;
+}
+
+.mastodon-content a {
+  color: var(--ui-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, var(--ui-accent-text) 45%, transparent);
+}
+
+.mastodon-content a:hover {
+  text-decoration-color: var(--ui-accent-text);
+}
+
+.mastodon-content .invisible {
+  display: none;
+}
+
+.mastodon-content .ellipsis::after {
+  content: "…";
 }

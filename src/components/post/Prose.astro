@@ -1,5 +1,6 @@
 ---
 import clsx from "clsx";
+import "medium-zoom/dist/style.css";
 
 interface Props {
   className?: string;
@@ -25,15 +26,19 @@ const { className } = Astro.props;
 </style>
 
 <script>
-  import mediumZoom, { type Zoom } from "medium-zoom";
+  import mediumZoom, { type Zoom } from "medium-zoom/dist/pure";
 
   let zoomInstance: Zoom | null = null;
 
+  function teardownMediumZoom() {
+    if (!zoomInstance) return;
+    zoomInstance.close();
+    zoomInstance.detach();
+    zoomInstance = null;
+  }
+
   function initMediumZoom() {
-    if (zoomInstance) {
-      zoomInstance.detach();
-      zoomInstance = null;
-    }
+    teardownMediumZoom();
 
     const targets = Array.from(
       document.querySelectorAll<HTMLImageElement>(".fd-prose img")
@@ -56,4 +61,5 @@ const { className } = Astro.props;
   }
 
   document.addEventListener("astro:page-load", initMediumZoom);
+  document.addEventListener("astro:before-swap", teardownMediumZoom);
 </script>

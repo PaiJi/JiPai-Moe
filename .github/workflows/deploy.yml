@@ -25,6 +25,9 @@ jobs:
         with:
           node-version-file: ".nvmrc"
       - name: Install dependencies & build
+        env:
+          GH_CONTRIB_TOKEN: ${{ secrets.GH_CONTRIB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           corepack enable
           yarn
