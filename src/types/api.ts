@@ -5,40 +5,6 @@ export type NewestPost = {
   summary: string
 }
 
-export type LastFM = {
-  recenttracks: {
-    track: {
-      artist: {
-        mbid: string
-        "#text": string
-      }
-      streamable: string
-      image: {
-        size: string
-        "#text": string
-      }[]
-      mbid: string
-      album: {
-        mbid: string
-        "#text": string
-      }
-      name: string
-      url: string
-      date: {
-        uts: string
-        "#text": string
-      }
-    }[]
-    "@attr": {
-      user: string
-      totalPages: string
-      page: string
-      perPage: string
-      total: string
-    }
-  }
-}
-
 export type Mastodon = {
   id: string
   created_at: string
@@ -96,6 +62,5 @@ export type Mastodon = {
 
 export type AIO = {
   newestPost: NewestPost
-  recentlyListen: LastFM
   mastodon: Mastodon
 }

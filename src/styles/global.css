@@ -536,7 +536,6 @@ html[data-stream-theme="night"] {
     3px 0 0 0 var(--ui-border),
     6px 6px 0 0 var(--ui-shadow) !important;
   background-color: var(--ui-surface) !important;
-  backdrop-filter: blur(10px);
   color: var(--ui-text-muted);
 }
 
@@ -754,7 +753,6 @@ a.pixel-subcard:hover,
 .site-profile-aside {
   border: none !important;
   background-color: var(--ui-surface-aside) !important;
-  backdrop-filter: blur(8px);
   box-shadow:
     0 -3px 0 0 var(--ui-border),
     0 3px 0 0 var(--ui-border),
@@ -806,10 +804,6 @@ a.pixel-subcard:hover,
     2px 2px 0 0 var(--ui-shadow) !important;
 }
 
-html[data-stream-theme="night"] .quick-link-card {
-  backdrop-filter: blur(8px);
-}
-
 html[data-stream-theme="night"] .quick-link-icon[style*="rgb(0, 0, 0)"],
 html[data-stream-theme="night"] .quick-link-icon[style*="#000000"] {
   color: #f1f5f9 !important;
@@ -828,7 +822,6 @@ html[data-stream-theme="night"] .quick-link-icon[style*="#000000"] {
     3px 0 0 0 var(--ui-border),
     6px 6px 0 0 var(--ui-shadow);
   padding: 0.35rem;
-  backdrop-filter: blur(8px);
 }
 
 .retro-nav-list {

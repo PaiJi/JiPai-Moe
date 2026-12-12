@@ -3,12 +3,20 @@
 
 <div
   class="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none"
+  style="contain: strict;"
   data-pixel-stream-bg
   aria-hidden="true"
 >
+  {/* 底层静态全屏画布：0 FPS 躺平，仅在 resize / 切昼夜时重绘一次 */}
   <canvas
-    data-pixel-stream-canvas
-    class="block h-full w-full"
+    data-pixel-stream-static
+    class="block absolute top-0 left-0"
+    style="image-rendering: pixelated; image-rendering: crisp-edges;"
+  ></canvas>
+  {/* 顶层窄河道动态画布：仅覆盖小溪走廊窄条，透明叠加，大幅缩减每帧合成面积 */}
+  <canvas
+    data-pixel-stream-anim
+    class="block absolute top-0"
     style="image-rendering: pixelated; image-rendering: crisp-edges;"
   ></canvas>
 </div>
@@ -18,7 +26,7 @@
   <button
     type="button"
     data-surface-mode-btn
-    class="pixel-float-btn bg-white/95 hover:bg-white backdrop-blur-md px-2.5 py-1.5 text-xs font-mono font-medium text-slate-700 cursor-pointer"
+    class="pixel-float-btn bg-white/95 hover:bg-white px-2.5 py-1.5 text-xs font-mono font-medium text-slate-700 cursor-pointer"
     aria-label="切换卡片磨砂或像素抖动材质"
     title="对比毛玻璃 / 2×2 像素抖动纹理"
   >
@@ -27,7 +35,7 @@
   <button
     type="button"
     data-pixel-stream-theme-btn
-    class="pixel-float-btn bg-white/95 hover:bg-white backdrop-blur-md px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer"
+    class="pixel-float-btn bg-white/95 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer"
     aria-label="切换像素小溪昼夜配色"
     title="切换白天 / 傍晚 / 夜晚"
   >
@@ -134,9 +142,10 @@
 
   function initFullScreenPixelStream() {
     const bgWrap = document.querySelector<HTMLElement>("[data-pixel-stream-bg]");
-    const canvas = bgWrap?.querySelector<HTMLCanvasElement>("[data-pixel-stream-canvas]");
+    const staticCanvas = bgWrap?.querySelector<HTMLCanvasElement>("[data-pixel-stream-static]");
+    const animCanvas = bgWrap?.querySelector<HTMLCanvasElement>("[data-pixel-stream-anim]");
     const themeBtn = document.querySelector<HTMLButtonElement>("[data-pixel-stream-theme-btn]");
-    if (!bgWrap || !canvas || !themeBtn) return;
+    if (!bgWrap || !staticCanvas || !animCanvas || !themeBtn) return;
 
     const saved = window.sessionStorage.getItem("jipai-stream-theme") as TimeTheme | null;
     let theme: TimeTheme =
@@ -148,8 +157,8 @@
       themeBtn!.textContent = p.label;
 
       themeBtn!.className = p.darkUi
-        ? "pixel-float-btn bg-slate-900/90 hover:bg-slate-900 backdrop-blur-md px-3 py-1.5 text-xs font-medium text-slate-100 cursor-pointer"
-        : "pixel-float-btn bg-white/95 hover:bg-white backdrop-blur-md px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer";
+        ? "pixel-float-btn bg-slate-900/90 hover:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-100 cursor-pointer"
+        : "pixel-float-btn bg-white/95 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer";
     }
 
     const onThemeClick = (e: MouseEvent) => {
@@ -158,6 +167,8 @@
       theme = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
       window.sessionStorage.setItem("jipai-stream-theme", theme);
       applyThemeUi();
+      rebuildStaticLayer();
+      drawDynamic();
     };
     themeBtn.addEventListener("click", onThemeClick);
 
@@ -165,15 +176,11 @@
     const PIXEL_SIZE = 5;
     let pxW = Math.max(80, Math.ceil(window.innerWidth / PIXEL_SIZE));
     let pxH = Math.max(80, Math.ceil(window.innerHeight / PIXEL_SIZE));
+    let stripLeft = 0;
+    let stripW = pxW;
 
-    const resize = () => {
-      pxW = Math.max(80, Math.ceil(window.innerWidth / PIXEL_SIZE));
-      pxH = Math.max(80, Math.ceil(window.innerHeight / PIXEL_SIZE));
-      canvas.width = pxW;
-      canvas.height = pxH;
-    };
-    resize();
-    window.addEventListener("resize", resize);
+    const staticCtx = staticCanvas.getContext("2d", { alpha: false })!;
+    const animCtx = animCanvas.getContext("2d")!;
 
     // 固定河道：沿着画面左侧（约 16% 宽度处，窄屏移到右侧边缘留白处）自上而下优雅流淌
     function riverCenterX(ny: number) {
@@ -185,6 +192,34 @@
     function riverHalfW(ny: number) {
       const base = Math.max(12, Math.min(pxW * 0.068, 22));
       return base + 2.2 * Math.sin(ny * Math.PI * 2.4);
+    }
+
+    // 精确计算河道动态走廊的水平包围盒（包含两岸摇曳花、涟漪与萤火虫）
+    function updateStripBounds() {
+      let minX = pxW;
+      let maxX = 0;
+      const pad = 34;
+      for (let i = 0; i <= 20; i++) {
+        const ny = i / 20;
+        const cx = riverCenterX(ny);
+        const hw = riverHalfW(ny);
+        if (cx - hw - pad < minX) minX = cx - hw - pad;
+        if (cx + hw + pad > maxX) maxX = cx + hw + pad;
+      }
+      stripLeft = Math.max(0, Math.floor(minX));
+      const stripRight = Math.min(pxW, Math.ceil(maxX));
+      stripW = Math.max(1, stripRight - stripLeft);
+
+      staticCanvas!.width = pxW;
+      staticCanvas!.height = pxH;
+      staticCanvas!.style.width = `${pxW * PIXEL_SIZE}px`;
+      staticCanvas!.style.height = `${pxH * PIXEL_SIZE}px`;
+
+      animCanvas!.width = stripW;
+      animCanvas!.height = pxH;
+      animCanvas!.style.left = `${stripLeft * PIXEL_SIZE}px`;
+      animCanvas!.style.width = `${stripW * PIXEL_SIZE}px`;
+      animCanvas!.style.height = `${pxH * PIXEL_SIZE}px`;
     }
 
     // 确定性伪随机，resize 时草和花不会乱跳
@@ -285,24 +320,25 @@
           f.boost = 0.18;
         }
       }
+
+      // 交互瞬间立即切入高帧率爆发模式，让涟漪与惊鱼丝滑响应
+      kickBoostFrame();
     };
     window.addEventListener("click", onWindowClick);
 
-    const ctx = canvas.getContext("2d")!;
+    const IDLE_INTERVAL = 83;  // ~12 FPS 平时舒缓省电
+    const BOOST_INTERVAL = 22; // ~45 FPS 点击涟漪 / 惊鱼时临时拉高帧率
     let lastTime = 0;
-    let rafId = 0;
+    let loopTimer = 0;
+    let running = false;
 
-    function draw(nowMs: number) {
-      const time = nowMs * 0.001;
-      const dt = Math.min(lastTime ? time - lastTime : 0.016, 0.05);
-      lastTime = time;
-
+    function rebuildStaticLayer() {
       const p = PALETTES[theme];
-      ctx.imageSmoothingEnabled = false;
+      staticCtx.imageSmoothingEnabled = false;
 
       // 1. 全屏柔和像素草地
-      ctx.fillStyle = p.grassBg;
-      ctx.fillRect(0, 0, pxW, pxH);
+      staticCtx.fillStyle = p.grassBg;
+      staticCtx.fillRect(0, 0, pxW, pxH);
 
       // 2. 贯穿全屏的固定纵向小溪
       for (let y = 0; y < pxH; y++) {
@@ -310,20 +346,20 @@
         const cx = Math.round(riverCenterX(ny));
         const hw = Math.round(riverHalfW(ny));
 
-        ctx.fillStyle = p.grassMid;
-        ctx.fillRect(cx - hw - 5, y, hw * 2 + 10, 1);
+        staticCtx.fillStyle = p.grassMid;
+        staticCtx.fillRect(cx - hw - 5, y, hw * 2 + 10, 1);
 
-        ctx.fillStyle = p.sand;
-        ctx.fillRect(cx - hw - 2, y, hw * 2 + 4, 1);
+        staticCtx.fillStyle = p.sand;
+        staticCtx.fillRect(cx - hw - 2, y, hw * 2 + 4, 1);
 
-        ctx.fillStyle = p.waterShallow;
-        ctx.fillRect(cx - hw, y, hw * 2, 1);
+        staticCtx.fillStyle = p.waterShallow;
+        staticCtx.fillRect(cx - hw, y, hw * 2, 1);
 
-        ctx.fillStyle = p.waterMid;
-        ctx.fillRect(cx - hw + 3, y, Math.max(1, hw * 2 - 6), 1);
+        staticCtx.fillStyle = p.waterMid;
+        staticCtx.fillRect(cx - hw + 3, y, Math.max(1, hw * 2 - 6), 1);
 
-        ctx.fillStyle = p.waterDeep;
-        ctx.fillRect(cx - hw + 7, y, Math.max(1, hw * 2 - 14), 1);
+        staticCtx.fillStyle = p.waterDeep;
+        staticCtx.fillRect(cx - hw + 7, y, Math.max(1, hw * 2 - 14), 1);
       }
 
       // 3. 岸边与草地小草簇
@@ -336,28 +372,26 @@
           : Math.round(g.nx * pxW);
         if (Math.abs(gx - cx) < hw + 3) continue;
         if (gx < 1 || gx > pxW - 3 || gy < 1 || gy > pxH - 3) continue;
-        ctx.fillStyle = p.grassTufts[g.shade];
-        ctx.fillRect(gx, gy, 1, 2);
-        ctx.fillRect(gx + 1, gy + 1, 1, 1);
+        staticCtx.fillStyle = p.grassTufts[g.shade];
+        staticCtx.fillRect(gx, gy, 1, 2);
+        staticCtx.fillRect(gx + 1, gy + 1, 1, 1);
       }
 
-      // 4. 岸边微风轻摇的像素小野花
+      // 4a. 远岸静花画进静态层（0 FPS 零开销）
       for (const fl of flowers) {
+        if (fl.nearBank) continue;
         const fy = Math.round(fl.ny * pxH);
         const cx = Math.round(riverCenterX(fl.ny));
         const hw = Math.round(riverHalfW(fl.ny));
-        const fx = fl.nearBank
-          ? cx + fl.side * (hw + fl.dist)
-          : Math.round(fl.nx * pxW);
+        const fx = Math.round(fl.nx * pxW);
         if (Math.abs(fx - cx) < hw + 4) continue;
         if (fx < 3 || fx > pxW - 3 || fy < 3 || fy > pxH - 3) continue;
-        const sway = Math.sin(time * 1.8 + fl.phase) > 0.65 ? 1 : 0;
-        ctx.fillStyle = p.flowerStem;
-        ctx.fillRect(fx, fy, 1, 2);
-        ctx.fillStyle = p.flowers[fl.colorIdx];
-        ctx.fillRect(fx + sway, fy - 1, 1, 1);
-        ctx.fillRect(fx + sway - 1, fy, 1, 1);
-        ctx.fillRect(fx + sway + 1, fy, 1, 1);
+        staticCtx.fillStyle = p.flowerStem;
+        staticCtx.fillRect(fx, fy, 1, 2);
+        staticCtx.fillStyle = p.flowers[fl.colorIdx];
+        staticCtx.fillRect(fx, fy - 1, 1, 1);
+        staticCtx.fillRect(fx - 1, fy, 1, 1);
+        staticCtx.fillRect(fx + 1, fy, 1, 1);
       }
 
       // 5. 水底鹅卵石
@@ -366,50 +400,92 @@
         const sx = Math.round(
           riverCenterX(st.ny) + st.lane * (riverHalfW(st.ny) - 4)
         );
-        ctx.fillStyle = p.stoneDark;
-        ctx.fillRect(sx, sy, st.w, st.h);
-        ctx.fillStyle = p.stoneLight;
-        ctx.fillRect(sx + 1, sy, Math.max(1, st.w - 2), 1);
+        staticCtx.fillStyle = p.stoneDark;
+        staticCtx.fillRect(sx, sy, st.w, st.h);
+        staticCtx.fillStyle = p.stoneLight;
+        staticCtx.fillRect(sx + 1, sy, Math.max(1, st.w - 2), 1);
+      }
+    }
+
+    const resize = () => {
+      pxW = Math.max(80, Math.ceil(window.innerWidth / PIXEL_SIZE));
+      pxH = Math.max(80, Math.ceil(window.innerHeight / PIXEL_SIZE));
+      updateStripBounds();
+      rebuildStaticLayer();
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    function drawDynamic() {
+      if (document.hidden) return;
+
+      const nowMs = performance.now();
+      const time = nowMs * 0.001;
+      const dt = Math.min(lastTime ? time - lastTime : 0.08, 0.15);
+      lastTime = time;
+
+      const p = PALETTES[theme];
+      animCtx.imageSmoothingEnabled = false;
+      animCtx.clearRect(0, 0, stripW, pxH);
+
+      // 4b. 岸边微风轻摇的像素小野花（仅画在窄河道动态层内）
+      for (const fl of flowers) {
+        if (!fl.nearBank) continue;
+        const fy = Math.round(fl.ny * pxH);
+        const cx = Math.round(riverCenterX(fl.ny));
+        const hw = Math.round(riverHalfW(fl.ny));
+        const fx = cx + fl.side * (hw + fl.dist) - stripLeft;
+        if (fx < 2 || fx > stripW - 3 || fy < 3 || fy > pxH - 3) continue;
+        const sway = Math.sin(time * 1.8 + fl.phase) > 0.65 ? 1 : 0;
+        animCtx.fillStyle = p.flowerStem;
+        animCtx.fillRect(fx, fy, 1, 2);
+        animCtx.fillStyle = p.flowers[fl.colorIdx];
+        animCtx.fillRect(fx + sway, fy - 1, 1, 1);
+        animCtx.fillRect(fx + sway - 1, fy, 1, 1);
+        animCtx.fillRect(fx + sway + 1, fy, 1, 1);
       }
 
       // 6. 水底像素小鱼影
+      let hasBoost = false;
       for (const f of fishes) {
         const speed = f.baseSpeed + f.boost;
         f.ny += f.dir * speed * dt;
         f.boost *= Math.pow(0.15, dt);
-        if (f.boost < 0.002) f.boost = 0;
+        if (f.boost < 0.004) f.boost = 0;
+        else hasBoost = true;
 
         if (f.ny > 1.06) f.ny = -0.06;
         if (f.ny < -0.06) f.ny = 1.06;
 
         const clampedNy = Math.max(0, Math.min(1, f.ny));
         const fy = Math.round(f.ny * pxH);
-        const fx = Math.round(
-          riverCenterX(clampedNy) +
-            f.lane * (riverHalfW(clampedNy) - 5) +
-            Math.sin(time * 2.2 + f.phase) * 0.9
-        );
+        const fx =
+          Math.round(
+            riverCenterX(clampedNy) +
+              f.lane * (riverHalfW(clampedNy) - 5) +
+              Math.sin(time * 2.2 + f.phase) * 0.9
+          ) - stripLeft;
         const tailWag =
           Math.sin(time * (f.boost > 0.02 ? 22 : 7) + f.phase) > 0 ? 1 : -1;
 
-        ctx.fillStyle = p.fishBody;
-        ctx.fillRect(fx, fy, 2, 4);
-        ctx.fillRect(fx, f.dir > 0 ? fy + 4 : fy - 1, 1, 1);
-        ctx.fillStyle = p.fishFin;
+        animCtx.fillStyle = p.fishBody;
+        animCtx.fillRect(fx, fy, 2, 4);
+        animCtx.fillRect(fx, f.dir > 0 ? fy + 4 : fy - 1, 1, 1);
+        animCtx.fillStyle = p.fishFin;
         const tailY = f.dir > 0 ? fy - 1 : fy + 4;
-        ctx.fillRect(fx + (tailWag > 0 ? 0 : 1), tailY, 1, 1);
-        ctx.fillRect(fx + (tailWag > 0 ? -1 : 2), tailY - f.dir, 1, 1);
+        animCtx.fillRect(fx + (tailWag > 0 ? 0 : 1), tailY, 1, 1);
+        animCtx.fillRect(fx + (tailWag > 0 ? -1 : 2), tailY - f.dir, 1, 1);
       }
 
       // 7. 顺流而下的像素波光
-      ctx.fillStyle = p.sparkle;
+      animCtx.fillStyle = p.sparkle;
       for (const sp of sparkles) {
         const ny = (sp.ny + time * sp.speed) % 1;
         const sy = Math.round(ny * pxH);
-        const sx = Math.round(
-          riverCenterX(ny) + sp.lane * (riverHalfW(ny) - 3)
-        );
-        ctx.fillRect(sx, sy, 1, sp.len);
+        const sx =
+          Math.round(riverCenterX(ny) + sp.lane * (riverHalfW(ny) - 3)) -
+          stripLeft;
+        animCtx.fillRect(sx, sy, 1, sp.len);
       }
 
       // 8. 漂流绿叶
@@ -417,13 +493,14 @@
         const ny = (leaf.ny + time * leaf.speed) % 1;
         const ly = Math.round(ny * pxH);
         const bob = Math.round(Math.sin(time * 2.2 + leaf.ny * 10) * 0.8);
-        const lx = Math.round(
-          riverCenterX(ny) + leaf.lane * (riverHalfW(ny) - 4) + bob
-        );
-        ctx.fillStyle = p.leafMain;
-        ctx.fillRect(lx, ly, 3, 2);
-        ctx.fillStyle = p.leafHi;
-        ctx.fillRect(lx + 1, ly, 1, 1);
+        const lx =
+          Math.round(
+            riverCenterX(ny) + leaf.lane * (riverHalfW(ny) - 4) + bob
+          ) - stripLeft;
+        animCtx.fillStyle = p.leafMain;
+        animCtx.fillRect(lx, ly, 3, 2);
+        animCtx.fillStyle = p.leafHi;
+        animCtx.fillRect(lx + 1, ly, 1, 1);
       }
 
       // 9. 点击水面像素涟漪
@@ -434,16 +511,16 @@
           ripples.splice(i, 1);
           continue;
         }
-        const rx = Math.round(r.x);
+        const rx = Math.round(r.x) - stripLeft;
         const ry = Math.round(r.y);
         const rad = Math.round(2 + age * 9);
         const alpha = (1 - age) * 0.9;
-        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-        ctx.fillRect(rx - rad, ry, 2, 1);
-        ctx.fillRect(rx + rad - 1, ry, 2, 1);
+        animCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        animCtx.fillRect(rx - rad, ry, 2, 1);
+        animCtx.fillRect(rx + rad - 1, ry, 2, 1);
         const span = Math.max(2, Math.round(rad * 1.1));
-        ctx.fillRect(rx - Math.round(span / 2), ry - Math.round(rad * 0.5), span, 1);
-        ctx.fillRect(rx - Math.round(span / 2), ry + Math.round(rad * 0.5), span, 1);
+        animCtx.fillRect(rx - Math.round(span / 2), ry - Math.round(rad * 0.5), span, 1);
+        animCtx.fillRect(rx - Math.round(span / 2), ry + Math.round(rad * 0.5), span, 1);
       }
 
       // 10. 夜晚萤火虫
@@ -453,21 +530,66 @@
           if (glow < 0.15) continue;
           const fy = Math.round(ff.ny * pxH + Math.sin(time * 0.9 + ff.phase) * 3);
           const clampedNy = Math.max(0, Math.min(1, fy / pxH));
-          const fx = Math.round(
-            riverCenterX(clampedNy) +
-              ff.side * (riverHalfW(clampedNy) + ff.dist) +
-              Math.cos(time * 1.3 + ff.phase) * 2
-          );
-          if (fx < 2 || fx > pxW - 2 || fy < 2 || fy > pxH - 2) continue;
-          ctx.fillStyle = `rgba(254, 240, 138, ${glow * 0.35})`;
-          ctx.fillRect(fx - 1, fy - 1, 3, 3);
-          ctx.fillStyle = `rgba(254, 249, 195, ${glow})`;
-          ctx.fillRect(fx, fy, 1, 1);
+          const fx =
+            Math.round(
+              riverCenterX(clampedNy) +
+                ff.side * (riverHalfW(clampedNy) + ff.dist) +
+                Math.cos(time * 1.3 + ff.phase) * 2
+            ) - stripLeft;
+          if (fx < 2 || fx > stripW - 2 || fy < 2 || fy > pxH - 2) continue;
+          animCtx.fillStyle = `rgba(254, 240, 138, ${glow * 0.35})`;
+          animCtx.fillRect(fx - 1, fy - 1, 3, 3);
+          animCtx.fillStyle = `rgba(254, 249, 195, ${glow})`;
+          animCtx.fillRect(fx, fy, 1, 1);
         }
       }
 
-      rafId = requestAnimationFrame(draw);
+      return hasBoost || ripples.length > 0;
     }
+
+    function scheduleNext(isBurst: boolean) {
+      if (!running || document.hidden) return;
+      loopTimer = window.setTimeout(() => {
+        loopTimer = 0;
+        const burst = Boolean(drawDynamic());
+        scheduleNext(burst);
+      }, isBurst ? BOOST_INTERVAL : IDLE_INTERVAL);
+    }
+
+    function kickBoostFrame() {
+      if (!running || document.hidden) return;
+      if (loopTimer) {
+        window.clearTimeout(loopTimer);
+        loopTimer = 0;
+      }
+      const burst = Boolean(drawDynamic());
+      scheduleNext(burst);
+    }
+
+    const startLoop = () => {
+      if (running) return;
+      running = true;
+      lastTime = 0;
+      const burst = Boolean(drawDynamic());
+      scheduleNext(burst);
+    };
+
+    const stopLoop = () => {
+      running = false;
+      if (loopTimer) {
+        window.clearTimeout(loopTimer);
+        loopTimer = 0;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     const surfaceBtn = document.querySelector<HTMLButtonElement>(
       "[data-surface-mode-btn]"
@@ -505,12 +627,13 @@
 
     applyThemeUi();
     applySurfaceUi();
-    rafId = requestAnimationFrame(draw);
+    startLoop();
 
     document.addEventListener(
       "astro:before-swap",
       () => {
-        cancelAnimationFrame(rafId);
+        stopLoop();
+        document.removeEventListener("visibilitychange", onVisibilityChange);
         window.removeEventListener("resize", resize);
         window.removeEventListener("click", onWindowClick);
         themeBtn.removeEventListener("click", onThemeClick);

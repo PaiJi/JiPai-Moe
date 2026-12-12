@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import clsx from "clsx";
-import useSWR from "swr";
 import { FaGithub } from "react-icons/fa";
 import { ContainerStyle } from "@utils/define";
 
@@ -136,10 +135,12 @@ function summarizeEvent(ev: GitHubEvent): FormattedEvent | null {
   }
 }
 
-async function fetchGitHubActivity(): Promise<FormattedEvent[]> {
+async function fetchGitHubActivity(
+  signal?: AbortSignal
+): Promise<FormattedEvent[]> {
   const res = await fetch(
     "https://api.github.com/users/PaiJi/events/public?per_page=15",
-    { headers: { Accept: "application/vnd.github+json" } }
+    { headers: { Accept: "application/vnd.github+json" }, signal }
   );
   if (!res.ok) throw new Error("GitHub API unavailable");
   const raw = (await res.json()) as GitHubEvent[];
@@ -149,9 +150,12 @@ async function fetchGitHubActivity(): Promise<FormattedEvent[]> {
     .slice(0, 3);
 }
 
-async function fetchContributions(): Promise<ContributionDay[]> {
+async function fetchContributions(
+  signal?: AbortSignal
+): Promise<ContributionDay[]> {
   const res = await fetch(
-    "https://github-contributions-api.jogruber.de/v4/PaiJi?y=last"
+    "https://github-contributions-api.jogruber.de/v4/PaiJi?y=last",
+    { signal }
   );
   if (!res.ok) throw new Error("Contributions API unavailable");
   const json = (await res.json()) as ContributionsResponse;
@@ -172,24 +176,67 @@ export default function GitHubActivityCard() {
   const [view, setView] = useState<"feed" | "tiles">("feed");
   const [hoveredDay, setHoveredDay] = useState<ContributionDay | null>(null);
 
-  const {
-    data: events,
-    isLoading: eventsLoading,
-    error: eventsError,
-  } = useSWR("github-public-events-paiji", fetchGitHubActivity, {
-    revalidateOnFocus: false,
-    shouldRetryOnError: false,
-  });
+  const [events, setEvents] = useState<FormattedEvent[] | null>(null);
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [eventsError, setEventsError] = useState(false);
 
-  const {
-    data: days,
-    isLoading: tilesLoading,
-    error: tilesError,
-  } = useSWR(
-    view === "tiles" ? "github-contributions-paiji" : null,
-    fetchContributions,
-    { revalidateOnFocus: false, shouldRetryOnError: false }
-  );
+  const [days, setDays] = useState<ContributionDay[] | null>(null);
+  const [tilesLoading, setTilesLoading] = useState(false);
+  const [tilesError, setTilesError] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+
+    setEventsLoading(true);
+    setEventsError(false);
+
+    fetchGitHubActivity(controller.signal)
+      .then((data) => {
+        setEvents(data);
+        setEventsLoading(false);
+      })
+      .catch(() => {
+        setEventsError(true);
+        setEventsLoading(false);
+      })
+      .finally(() => {
+        window.clearTimeout(timer);
+      });
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (view !== "tiles" || days !== null) return;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+
+    setTilesLoading(true);
+    setTilesError(false);
+
+    fetchContributions(controller.signal)
+      .then((data) => {
+        setDays(data);
+        setTilesLoading(false);
+      })
+      .catch(() => {
+        setTilesError(true);
+        setTilesLoading(false);
+      })
+      .finally(() => {
+        window.clearTimeout(timer);
+      });
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [view, days]);
 
   const primary = events?.[0];
   const rest = events?.slice(1) ?? [];

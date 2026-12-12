@@ -1,26 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import clsx from "clsx";
 
 const BIRTHDAY = new Date("1996-12-30T00:00:00");
+const MS_PER_YEAR = 365.25 * 24 * 60 * 60 * 1000;
 
-const useAge = () => {
-  const [age, setAge] = useState(() => {
-    const now = Date.now();
-    const msPerYear = 365.25 * 24 * 60 * 60 * 1000;
-    return (now - BIRTHDAY.getTime()) / msPerYear;
-  });
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const now = Date.now();
-      const msPerYear = 365.25 * 24 * 60 * 60 * 1000;
-      setAge((now - BIRTHDAY.getTime()) / msPerYear);
-    }, 50);
-    return () => clearInterval(interval);
-  }, []);
-
-  return age;
-};
+function formatAge() {
+  return ((Date.now() - BIRTHDAY.getTime()) / MS_PER_YEAR).toFixed(8);
+}
 
 const BARCODE_BARS = [
   [0, 3], [5, 1.5], [9, 3], [14, 1.5], [17, 2], [22, 4], [28, 1.5], [32, 2.5],
@@ -34,7 +20,18 @@ const BARCODE_BARS = [
 ] as const;
 
 const Header: React.FC = () => {
-  const age = useAge();
+  const ageRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const tick = () => {
+      if (!document.hidden && ageRef.current) {
+        ageRef.current.textContent = formatAge();
+      }
+    };
+    tick();
+    const interval = window.setInterval(tick, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   return (
     <header className={clsx("flex flex-col w-full select-none")}>
@@ -139,10 +136,12 @@ const Header: React.FC = () => {
                 AGE
               </dt>
               <dd
+                ref={ageRef}
                 className="font-pixel text-[11px] truncate text-right tabular-nums"
-                style={{ color: "var(--ui-text-muted)" }}
+                style={{ color: "var(--ui-text-muted)", contain: "layout style" }}
+                suppressHydrationWarning
               >
-                {age.toFixed(8)}
+                {formatAge()}
               </dd>
             </div>
 

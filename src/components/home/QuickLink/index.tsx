@@ -1,10 +1,9 @@
 import {
   FaGithubSquare,
   FaInstagramSquare,
-  FaLastfmSquare,
   FaTwitterSquare,
 } from "react-icons/fa";
-import { FaBluesky, FaMastodon } from "react-icons/fa6";
+import { FaBluesky } from "react-icons/fa6";
 import { SiTrakt } from "react-icons/si";
 import QuickLink from "./QuickLink";
 
@@ -39,11 +38,6 @@ export function QuickLinkSection() {
       href: "https://trakt.tv/users/jipai",
       primaryColor: "#d62b20",
       icon: <SiTrakt />,
-    },
-    {
-      href: "https://www.last.fm/user/jipai",
-      primaryColor: "#d92323",
-      icon: <FaLastfmSquare />,
     },
     {
       href: "http://bgm.tv/user/338144",

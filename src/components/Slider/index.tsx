@@ -11,7 +11,9 @@ export default function EmblaCarousel({
   imgCls?: string;
   slideCls?: string;
 }) {
-  const [emblaRef] = useEmblaCarousel({ loop: true }, [Autoplay()]);
+  const [emblaRef] = useEmblaCarousel({ loop: true }, [
+    Autoplay({ delay: 6000, stopOnInteraction: true }),
+  ]);
 
   return (
     <div className="embla" ref={emblaRef}>

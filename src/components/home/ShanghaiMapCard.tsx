@@ -87,22 +87,15 @@ export default function ShanghaiMapCard() {
           <rect x="171" y="70" width="12" height="2" />
         </g>
 
-        {/* 脉冲红点定位 */}
+        {/* 像素定位标记 */}
         <rect
           x="94"
           y="68"
           width="18"
           height="18"
           fill="var(--ui-accent)"
-          opacity="0.25"
-        >
-          <animate
-            attributeName="opacity"
-            values="0.12;0.45;0.12"
-            dur="2.2s"
-            repeatCount="indefinite"
-          />
-        </rect>
+          opacity="0.28"
+        />
         <rect x="99" y="73" width="8" height="8" fill="#ef4444" />
         <rect x="101" y="75" width="4" height="4" fill="#ffffff" />
       </svg>

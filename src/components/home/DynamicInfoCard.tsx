@@ -1,5 +1,5 @@
+import { useEffect, useState } from "react";
 import clsx from "clsx";
-import useSWR from "swr";
 import PostCard from "./PostCard";
 import MastodonCard from "./MastodonCard";
 import ShanghaiMapCard from "./ShanghaiMapCard";
@@ -14,16 +14,18 @@ interface LocalLatestPost {
   date: string;
 }
 
-async function fetchLatestMastodon(): Promise<Mastodon | null> {
+async function fetchLatestMastodon(signal?: AbortSignal): Promise<Mastodon | null> {
   try {
     const accountRes = await fetch(
-      "https://acg.mn/api/v1/accounts/lookup?acct=jipai"
+      "https://acg.mn/api/v1/accounts/lookup?acct=jipai",
+      { signal }
     );
     if (accountRes.ok) {
       const account = await accountRes.json();
       if (account?.id) {
         const statusRes = await fetch(
-          `https://acg.mn/api/v1/accounts/${account.id}/statuses?limit=1&exclude_replies=true&exclude_reblogs=true`
+          `https://acg.mn/api/v1/accounts/${account.id}/statuses?limit=1&exclude_replies=true&exclude_reblogs=true`,
+          { signal }
         );
         if (statusRes.ok) {
           const statuses = await statusRes.json();
@@ -33,11 +35,13 @@ async function fetchLatestMastodon(): Promise<Mastodon | null> {
         }
       }
     }
-  } catch {
-    // fallback below
+  } catch (err) {
+    if (signal?.aborted) throw err;
   }
 
-  const fallbackRes = await fetch("https://aoi-t5mvcipjqq-de.a.run.app");
+  const fallbackRes = await fetch("https://aoi-t5mvcipjqq-de.a.run.app", {
+    signal,
+  });
   if (!fallbackRes.ok) return null;
   const aioData = await fallbackRes.json();
   return aioData?.mastodon ?? null;
@@ -52,13 +56,37 @@ export default function DynamicInfoCard({
   steamGames: SteamGameItem[];
   steamIsLive: boolean;
 }) {
-  const {
-    data: mastodon,
-    isLoading,
-    error,
-  } = useSWR("home-latest-mastodon", fetchLatestMastodon, {
-    revalidateOnFocus: false,
-  });
+  const [mastodon, setMastodon] = useState<Mastodon | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+
+    setIsLoading(true);
+    setError(false);
+
+    fetchLatestMastodon(controller.signal)
+      .then((data) => {
+        setMastodon(data);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setError(true);
+        }
+        setIsLoading(false);
+      })
+      .finally(() => {
+        window.clearTimeout(timer);
+      });
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, []);
 
   return (
     <>
