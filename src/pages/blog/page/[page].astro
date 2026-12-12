@@ -1,0 +1,42 @@
+---
+import Pagination from "@components/post/Pagination.astro";
+import PostList from "@components/post/PostList.astro";
+import Layout from "@layouts/Layout.astro";
+import { getAllPost, getTargetPage } from "@utils/post";
+import type { PaginateFunction } from "astro";
+import { PAGE_SIZE } from "@src/consts";
+
+export async function getStaticPaths({
+  paginate,
+}: {
+  paginate: PaginateFunction;
+}) {
+  const posts = await getAllPost();
+  return paginate(
+    posts.map((post) => ({
+      params: { slug: post.data.permalink },
+    })),
+    { pageSize: PAGE_SIZE }
+  );
+}
+
+const { page } = Astro.props;
+const posts = await getTargetPage(page.currentPage);
+---
+
+<Layout title={`博客 - 第 ${page.currentPage} 页`}>
+  <section class="night-surface pixel-card-titled mb-12 p-6 pt-9 sm:p-8 sm:pt-9">
+    <h1 class="pixel-sticky-title">PAGE {page.currentPage}</h1>
+
+    <PostList posts={posts} />
+
+    <div class="flex justify-between">
+      <Pagination
+        type="prev"
+        buttonLabel="PREV"
+        url={page.currentPage === 2 ? "/blog" : page.url.prev}
+      />
+      <Pagination type="next" buttonLabel="NEXT" url={page.url.next} />
+    </div>
+  </section>
+</Layout>

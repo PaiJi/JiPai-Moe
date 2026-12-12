@@ -1,4 +1,3 @@
-import React from "react";
 import clsx from "clsx";
 import projectJson from "@content/projects.json";
 import { ContainerStyle } from "@utils/define";
@@ -6,11 +5,17 @@ import { ContainerStyle } from "@utils/define";
 export default function Labs() {
   return (
     <main>
-      <div className={clsx("w-full grid grid-cols-1 gap-4 p-8 my-8", ContainerStyle)}>
+      <section
+        className={clsx(
+          "pixel-card-titled w-full grid grid-cols-1 gap-4 p-7 pt-9 mb-10",
+          ContainerStyle
+        )}
+      >
+        <h2 className="pixel-sticky-title" data-pin="plus">实验室</h2>
         {projectJson.map((project) => (
           <ProjectCard key={project.name} project={project} />
         ))}
-      </div>
+      </section>
     </main>
   );
 }
@@ -26,20 +31,27 @@ function ProjectCard({
   };
 }) {
   return (
-    <a href={project.url} referrerPolicy="no-referrer">
-      <div className="h-full w-full bg-blue-50 rounded-lg transition duration-200 p-2 flex flex-row items-center justify-between transform hover:cursor-pointer hover:bg-sky-50 hover:outline-blue-200 outline outline-1 outline-blue-100">
-        <div>
-          <h1 className="text-xl text-gray-700">{project.name}</h1>
-          <div className="project-card__languages">
-            {project.languages.map((language) => (
-              <span key={language} className="text-xs text-gray-600">
-                {language}
-              </span>
-            ))}
-          </div>
+    <a
+      href={project.url}
+      referrerPolicy="no-referrer"
+      className="pixel-subcard p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+    >
+      <div>
+        <h3 className="text-lg font-bold text-slate-700">{project.name}</h3>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          {project.languages.map((language) => (
+            <span
+              key={language}
+              className="text-xs font-mono text-slate-400 px-1.5 py-0.5 border border-slate-300/50"
+            >
+              {language}
+            </span>
+          ))}
         </div>
-        <p className="text-sm text-gray-700">{project.description}</p>
       </div>
+      <p className="text-sm text-slate-500 sm:text-right">
+        {project.description}
+      </p>
     </a>
   );
 }

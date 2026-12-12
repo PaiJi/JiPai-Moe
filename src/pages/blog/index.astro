@@ -1,0 +1,50 @@
+---
+import Pagination from "@components/post/Pagination.astro";
+import PostList from "@components/post/PostList.astro";
+import Layout from "@layouts/Layout.astro";
+import { getAllPost, getFirstPage } from "@utils/post";
+import { PAGE_SIZE } from "@src/consts";
+
+const [allPosts, posts] = await Promise.all([getAllPost(), getFirstPage()]);
+const hasNextPage = allPosts.length > PAGE_SIZE;
+---
+
+<Layout title="博客">
+  <section class="night-surface pixel-card-titled mb-12 p-6 pt-9 sm:p-8 sm:pt-9">
+    <h1 class="pixel-sticky-title">全部文章</h1>
+
+    <div class="mb-6 pb-4 border-b border-slate-200/70 flex flex-wrap items-center gap-2 text-xs font-mono">
+      <a
+        href="/blog"
+        class="bg-primary-blue-light px-3 py-1.5 font-semibold text-primary-blue-dark border border-slate-300/60"
+      >
+        全部
+      </a>
+      <a href="/blog/categories" class="pixel-subcard px-3 py-1.5 text-slate-600">
+        分类
+      </a>
+      <a href="/blog/tags" class="pixel-subcard px-3 py-1.5 text-slate-600">
+        标签
+      </a>
+      <a href="/ramen" class="pixel-subcard px-3 py-1.5 text-slate-600">
+        拉面笔记
+      </a>
+      <a href="/games" class="pixel-subcard px-3 py-1.5 text-slate-600">
+        游戏库
+      </a>
+      <a href="/rss.xml" class="pixel-subcard px-3 py-1.5 text-slate-500">
+        RSS
+      </a>
+    </div>
+
+    <PostList posts={posts} />
+
+    {
+      hasNextPage && (
+        <div class="flex justify-end">
+          <Pagination type="next" buttonLabel="MORE" url="/blog/page/2" />
+        </div>
+      )
+    }
+  </section>
+</Layout>

@@ -1,10 +1,8 @@
 import {
   FaGithubSquare,
   FaInstagramSquare,
-  FaLastfmSquare,
   FaTwitterSquare,
 } from "react-icons/fa";
-import { FaBluesky, FaMastodon } from "react-icons/fa6";
 import { SiTrakt } from "react-icons/si";
 import QuickLink from "./QuickLink";
 
@@ -26,11 +24,6 @@ export function QuickLinkSection() {
     //   icon: <FaMastodon />,
     // },
     {
-      href: "http://bgm.tv/user/338144",
-      primaryColor: "#3c84f6",
-      icon: <FaBluesky />,
-    },
-    {
       href: "https://www.instagram.com/jipai16/",
       primaryColor: "#E1306C",
       icon: <FaInstagramSquare />,
@@ -41,12 +34,7 @@ export function QuickLinkSection() {
       icon: <SiTrakt />,
     },
     {
-      href: "https://www.last.fm/user/jipai",
-      primaryColor: "#d92323",
-      icon: <FaLastfmSquare />,
-    },
-    {
-      href: "http://bgm.tv/user/338144",
+      href: "https://bgm.tv/user/338144",
       primaryColor: "#F09199",
       icon: <img src="https://bgm.tv/img/ico/bgm_banner.gif" />,
     },
@@ -55,7 +43,7 @@ export function QuickLinkSection() {
   return (
     <>
       {SignPosts.map(({ href, primaryColor, icon }) => (
-        <QuickLink href={href} primaryColor={primaryColor} icon={icon} />
+        <QuickLink key={href} href={href} primaryColor={primaryColor} icon={icon} />
       ))}
     </>
   );

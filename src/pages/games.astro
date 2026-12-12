@@ -1,0 +1,307 @@
+---
+import Layout from "@layouts/Layout.astro";
+import gamesJson from "@content/games.json";
+
+interface GameEntry {
+  name: string;
+  appId?: number;
+  platform: string;
+  genre: string;
+  status: string;
+  hours?: string;
+  cover?: string;
+  url?: string;
+}
+
+let games: GameEntry[] = gamesJson as GameEntry[];
+
+// 若部署环境配置了 STEAM_API_KEY + STEAM_ID，则在构建期自动同步对应 Steam 游戏的真实累计时长
+const steamKey = import.meta.env.STEAM_API_KEY;
+const steamId = import.meta.env.STEAM_ID;
+
+if (steamKey && steamId) {
+  try {
+    const res = await fetch(
+      `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(steamKey)}&steamid=${encodeURIComponent(steamId)}&include_appinfo=1&include_played_free_games=1`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    if (res.ok) {
+      const json = await res.json();
+      const owned = json?.response?.games as
+        | { appid: number; playtime_forever: number }[]
+        | undefined;
+      if (Array.isArray(owned)) {
+        const hoursMap = new Map<number, string>();
+        for (const item of owned) {
+          if (item.playtime_forever > 0) {
+            hoursMap.set(item.appid, (item.playtime_forever / 60).toFixed(1));
+          }
+        }
+        games = games.map((g) => ({
+          ...g,
+          hours: (g.appId && hoursMap.get(g.appId)) || g.hours,
+        }));
+      }
+    }
+  } catch {
+    // keep static hours
+  }
+}
+
+const enrichedGames = games.map((g) => ({
+  ...g,
+  heroCover:
+    g.cover ||
+    (g.appId
+      ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.appId}/library_hero.jpg`
+      : undefined),
+  resolvedCover:
+    g.cover ||
+    (g.appId
+      ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.appId}/capsule_616x353.jpg`
+      : undefined),
+  fallbackCover: g.appId
+    ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.appId}/header.jpg`
+    : undefined,
+  resolvedUrl:
+    g.url ||
+    (g.appId ? `https://store.steampowered.com/app/${g.appId}` : undefined),
+}));
+
+const playingGames = enrichedGames.filter((g) => g.status === "在玩");
+const genres = ["全部", ...new Set(enrichedGames.map((g) => g.genre))];
+---
+
+<Layout title="游戏库" description="鸡排的游戏收藏墙。" hideSidebar={true}>
+  {/* 顶部宽屏影院橱窗：近期在玩（全宽 1160px 巨幕主图 + 下方 2 列 16:9 大海报） */}
+  {
+    playingGames.length > 0 && (
+      <section class="night-surface pixel-card-titled mb-12 p-0">
+        <span class="pixel-sticky-title" data-pin="bars">
+          最近在玩
+        </span>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-0">
+          {playingGames.map((game, idx) => {
+            const Tag = game.resolvedUrl ? "a" : "div";
+            const isHero = idx === 0;
+            const imgSrc = isHero ? game.heroCover || game.resolvedCover : game.resolvedCover;
+            return (
+              <Tag
+                href={game.resolvedUrl}
+                target={game.resolvedUrl ? "_blank" : undefined}
+                rel={game.resolvedUrl ? "noreferrer" : undefined}
+                class:list={[
+                  "group relative block w-full overflow-hidden bg-slate-950",
+                  isHero
+                    ? "sm:col-span-2 aspect-[16/9] sm:aspect-[21/9]"
+                    : "aspect-[16/9]",
+                ]}
+              >
+                {imgSrc && (
+                  <img
+                    src={imgSrc}
+                    referrerpolicy="no-referrer"
+                    data-fallback={game.resolvedCover || game.fallbackCover}
+                    data-fallback2={game.fallbackCover}
+                    onerror="if(!this.dataset.step){this.dataset.step='1';if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback;return;}}if(this.dataset.step==='1'){this.dataset.step='2';if(this.dataset.fallback2&&this.src!==this.dataset.fallback2){this.src=this.dataset.fallback2;}}"
+                    alt={game.name}
+                    class="w-full h-full object-cover object-center block transition-transform duration-700 group-hover:scale-105"
+                  />
+                )}
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />
+                {game.hours && (
+                  <span
+                    class:list={[
+                      "absolute bg-slate-950/88 font-pixel font-bold text-white",
+                      isHero
+                        ? "top-4 right-4 px-3 py-1 text-xs sm:text-sm"
+                        : "top-3 right-3 px-2.5 py-0.5 text-[11px] sm:text-xs",
+                    ]}
+                  >
+                    {game.hours} HRS
+                  </span>
+                )}
+                <div
+                  class:list={[
+                    "absolute flex items-end",
+                    isHero
+                      ? "bottom-5 left-5 right-5"
+                      : "bottom-3.5 left-3.5 right-3.5",
+                  ]}
+                >
+                  <span
+                    class:list={[
+                      "inline-block bg-slate-950/88 border-l-[3px] border-sky-400 font-bold text-white truncate max-w-full",
+                      isHero
+                        ? "px-4 py-2 text-2xl sm:text-3xl tracking-tight"
+                        : "px-3.5 py-1.5 text-base sm:text-xl",
+                    ]}
+                  >
+                    {game.name}
+                  </span>
+                </div>
+              </Tag>
+            );
+          })}
+        </div>
+      </section>
+    )
+  }
+
+  {/* 主体：全宽 1160px 2 列 16:9 巨幕海报墙 */}
+  <section
+    class="night-surface pixel-card-titled mb-12 p-0"
+    data-games-root
+  >
+    <h1 class="pixel-sticky-title" data-pin="cyan">
+      游戏收藏墙
+    </h1>
+
+    {/* HUD 统计与筛选顶栏 */}
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 px-6 pt-10 pb-6 sm:px-8 sm:pt-11 border-b border-slate-200/70">
+      <div class="flex items-baseline gap-8">
+        <div>
+          <div
+            class="text-3xl sm:text-4xl font-pixel font-bold leading-none text-slate-700"
+            data-games-count
+          >
+            {enrichedGames.length}
+          </div>
+          <div class="text-[11px] font-pixel uppercase text-slate-400 mt-1.5">
+            TITLES
+          </div>
+        </div>
+        <div>
+          <div class="text-3xl sm:text-4xl font-pixel font-bold leading-none text-slate-700">
+            {genres.length - 1}
+          </div>
+          <div class="text-[11px] font-pixel uppercase text-slate-400 mt-1.5">
+            GENRES
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="flex flex-wrap gap-2"
+        role="tablist"
+        aria-label="游戏类型筛选"
+      >
+        {
+          genres.map((genre, idx) => (
+            <button
+              type="button"
+              data-genre-btn
+              data-genre={genre}
+              class:list={[
+                "px-3.5 py-1.5 text-xs sm:text-sm font-mono font-semibold transition-colors border",
+                idx === 0
+                  ? "bg-primary-blue-light text-primary-blue-dark border-slate-400"
+                  : "pixel-subcard text-slate-600",
+              ]}
+            >
+              {genre}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    {/* 全宽 2 列 16:9 无缝巨幕海报墙 */}
+    <ul class="grid grid-cols-1 md:grid-cols-2 gap-0">
+      {
+        enrichedGames.map((game) => {
+          const Tag = game.resolvedUrl ? "a" : "div";
+          return (
+            <li data-game-item data-genre={game.genre}>
+              <Tag
+                href={game.resolvedUrl}
+                target={game.resolvedUrl ? "_blank" : undefined}
+                rel={game.resolvedUrl ? "noreferrer" : undefined}
+                class="group relative block w-full aspect-[16/9] overflow-hidden bg-slate-950"
+              >
+                {game.resolvedCover ? (
+                  <img
+                    src={game.resolvedCover}
+                    referrerpolicy="no-referrer"
+                    data-fallback={game.fallbackCover}
+                    onerror="if(!this.dataset.fb&&this.dataset.fallback){this.dataset.fb='1';this.src=this.dataset.fallback;}"
+                    alt={game.name}
+                    loading="lazy"
+                    class="w-full h-full object-cover object-center block transition-transform duration-700 group-hover:scale-105"
+                  />
+                ) : (
+                  <div
+                    class="w-full h-full flex items-center justify-center px-8 text-center"
+                    style="background: radial-gradient(circle at 30% 30%, #1e293b 0%, #090d16 75%);"
+                  >
+                    <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                      {game.name}
+                    </h2>
+                  </div>
+                )}
+
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent opacity-75 group-hover:opacity-100 transition-opacity" />
+
+                {game.hours && (
+                  <span class="absolute top-3.5 right-3.5 bg-slate-950/88 px-2.5 py-0.5 text-[11px] sm:text-xs font-pixel font-bold text-white">
+                    {game.hours}h
+                  </span>
+                )}
+
+                {game.resolvedCover && (
+                  <div class="absolute bottom-3.5 left-3.5 right-3.5 flex items-end">
+                    <h2 class="inline-block bg-slate-950/88 border-l-[3px] border-sky-400 px-3.5 py-1.5 text-base sm:text-lg font-bold text-white truncate max-w-full">
+                      {game.name}
+                    </h2>
+                  </div>
+                )}
+              </Tag>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </section>
+</Layout>
+
+<script>
+  function initGamesLibrary() {
+    const root = document.querySelector<HTMLElement>("[data-games-root]");
+    if (!root) return;
+
+    const genreBtns = root.querySelectorAll<HTMLButtonElement>("[data-genre-btn]");
+    const items = root.querySelectorAll<HTMLElement>("[data-game-item]");
+    const countEl = root.querySelector<HTMLElement>("[data-games-count]");
+
+    let activeGenre = "全部";
+
+    function applyFilter() {
+      let visible = 0;
+      items.forEach((item) => {
+        const show =
+          activeGenre === "全部" || item.dataset.genre === activeGenre;
+        item.toggleAttribute("hidden", !show);
+        if (show) visible += 1;
+      });
+
+      if (countEl) countEl.textContent = String(visible);
+
+      genreBtns.forEach((btn) => {
+        const isAct = btn.dataset.genre === activeGenre;
+        btn.className = isAct
+          ? "px-3.5 py-1.5 text-xs sm:text-sm font-mono font-semibold transition-colors border bg-primary-blue-light text-primary-blue-dark border-slate-400"
+          : "px-3.5 py-1.5 text-xs sm:text-sm font-mono font-semibold transition-colors border pixel-subcard text-slate-600";
+      });
+    }
+
+    genreBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeGenre = btn.dataset.genre || "全部";
+        applyFilter();
+      });
+    });
+  }
+
+  document.addEventListener("astro:page-load", initGamesLibrary);
+</script>

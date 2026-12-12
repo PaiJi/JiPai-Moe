@@ -1,0 +1,109 @@
+---
+// 起止位置对应两簇高花，蜜蜂绕开中央的鸟雀。
+const routes = [
+  { from: 14, to: 33, duration: 12, delay: -1 },
+  { from: 63, to: 76, duration: 15, delay: -10 },
+];
+---
+
+<div class="wildlife">
+  {routes.map(({ from, to, duration, delay }) => (
+    <svg
+      class="bee" viewBox="0 0 10 8" shape-rendering="crispEdges"
+      style={`--from:${from}%;--trip:${to - from}cqw;animation-duration:${duration}s;animation-delay:${delay}s`}
+    >
+      <g class="wings">
+        <path fill="#87b6cd" d="M2 1h3v1h1V0h2v3H7v1H3V3H2Z" />
+        <path fill="#f7fdff" d="M2 1h2v2H2zm4-1h2v2H6Z" />
+      </g>
+      <path fill="#563c35" d="M0 5h1V4h1V3h6v1h1v3H7v1H3V7H2V6H0Z" />
+      <path fill="#f5a62c" d="M2 4h2v3H2zm3 0h3v1H7v2H5Z" />
+      <path fill="#ffe371" d="M2 4h2v1H2zm3 0h2v1H5Z" />
+    </svg>
+  ))}
+
+  <svg class="bird" viewBox="0 0 16 13" shape-rendering="crispEdges">
+    <path fill="#986037" d="M7 10h1v2h1v1H7zm3 0h1v2h1v1h-2Z" />
+    <path fill="#315372" d="M0 5h2v1h3V5h2V3h1V2h5v1h1v5h-1v2h-2v1H6v-1H4V9H2V8H1V7H0Z" />
+    <path fill="#508ab6" d="M3 7h2V6h3V4h1V3h4v1h-2v2H9v3H5V8H3Z" />
+    <path fill="#ffc66a" d="M8 7h5v2h-1v1H7V9H6V8h2Z" />
+    <path fill="#fff6df" d="M10 5h3v2h-3zm-1 4h3v1H9Z" />
+    <path class="eye" fill="#212d41" d="M12 4h1v2h-1Z" />
+    <path fill="#da8136" d="M14 5h2v1h-2Z" />
+    <g class="bird-wing">
+      <path fill="#315372" d="M3 7h2V6h4v2H8v1H4V8H3Z" />
+      <path fill="#86bdd8" d="M5 6h3v1H5Z" />
+    </g>
+  </svg>
+</div>
+
+<style>
+  .wildlife { display: none; }
+  :global(html:is([data-stream-season="spring"], [data-stream-season="summer"])) .wildlife {
+    display: block;
+    container-type: inline-size;
+    position: absolute;
+    inset: 0;
+  }
+  .bee, .bird { position: absolute; }
+  .bee { width: 15px; bottom: 29px; left: var(--from); margin-left: -8px; }
+  .bird { width: 32px; bottom: 3px; left: 49%; margin-left: -16px; }
+  :global(html[data-stream-theme="sunset"]) .wildlife { filter: sepia(0.25); }
+  :global(html[data-stream-theme="night"]) .bee { display: none; }
+  :global(html[data-stream-theme="night"]) .bird { filter: brightness(0.78); }
+  :global(html[data-stream-theme="night"]) .eye {
+    transform-origin: 13px 6px;
+    transform: scale(2, 0.5);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-stream-theme="night"])) .bee {
+      animation-name: forage;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+    }
+    .wings {
+      transform-origin: 50% 45%;
+      animation: flutter 140ms steps(2) infinite alternate;
+    }
+    :global(html:not([data-stream-theme="night"])) .bird {
+      animation: visit 24s linear infinite;
+    }
+    :global(html:not([data-stream-theme="night"])) .bird-wing {
+      transform-origin: 56% 54%;
+      animation: flap 24s steps(1) infinite;
+    }
+  }
+  @keyframes forage {
+    0%, 12%, 100% { transform: translate(0, 0); }
+    18% { transform: translate(1cqw, -5px); }
+    26% { transform: translate(calc(var(--trip) * 0.36), -2px); }
+    34% { transform: translate(calc(var(--trip) * 0.78), -6px); }
+    43%, 55% { transform: translate(var(--trip), 1px); }
+    56% { transform: translate(var(--trip), 1px) scaleX(-1); }
+    65% { transform: translate(calc(var(--trip) * 0.84), -6px) scaleX(-1); }
+    77% { transform: translate(calc(var(--trip) * 0.4), -3px) scaleX(-1); }
+    86% { transform: translate(2cqw, -6px) scaleX(-1); }
+    96%, 99% { transform: translate(0, 0) scaleX(-1); }
+  }
+  @keyframes flutter { to { transform: scaleY(0.3); } }
+  @keyframes visit {
+    0%, 25%, 100% { transform: translate(0, 0); }
+    25.5% { transform: translate(1cqw, -6px); }
+    26%, 55% { transform: translate(2cqw, 0); opacity: 1; }
+    56% { transform: translate(6cqw, -10px); opacity: 1; }
+    57% { transform: translate(11cqw, -19px); opacity: 0; }
+    78% { transform: translate(-9cqw, -19px); opacity: 0; }
+    79% { transform: translate(-4cqw, -10px); opacity: 1; }
+    80% { transform: translate(0, 0); }
+  }
+  @keyframes flap {
+    0%, 55.5%, 56.5%, 57.5%, 77%, 78%, 79%, 80% { transform: none; }
+    55%, 56%, 57%, 77.5%, 78.5%, 79.5% { transform: rotate(60deg); }
+  }
+  :global(html[data-stream-season="summer"][data-stream-theme="night"]) .bird { display: none; }
+  @media (max-width: 1023px) {
+    .bird { width: 26px; margin-left: -13px; bottom: 1px; }
+    .bee { bottom: 24px; }
+  }
+</style>

@@ -1,26 +1,38 @@
 ---
-import clsx from "clsx";
 import HeaderLink from "./HeaderLink.astro";
-import MobileTab from "./MobileTab";
 import { NavConfig } from "@src/consts";
+import Grove from "@components/seasons/Grove.astro";
+import Meadow from "@components/seasons/Meadow.astro";
+import Winter from "@components/seasons/Winter.astro";
+import Autumn from "@components/seasons/Autumn.astro";
+import Holiday from "@components/seasons/Holiday.astro";
 ---
 
-<header>
-  <nav class="hidden lg:flex flex-wrap items-center gap-2 py-3">
-    {
-      NavConfig.map((nav) => (
-        <HeaderLink
-          class={clsx(
-            "text-slate-600 text-base inline-block align-baseline hover:text-primary-blue px-5 py-2 hover:bg-white/50 rounded-lg hover:shadow",
-          )}
-          activeClassName="bg-white shadow"
-          href={nav.href}
-        >
-          {nav.name}
-        </HeaderLink>
-      ))
-    }
-  </nav>
+<header class="site-tab-nav lg:relative mb-4">
+  {/* 单栏以整个页面内容区为定位基准，双栏则贴在主导航上沿。 */}
+  <div data-season-stage class="absolute top-0 inset-x-4 sm:inset-x-6 lg:inset-x-0 z-20 h-0 select-none">
+    <Grove />
+    <Meadow />
+    <Holiday />
+    <div data-nav-scene></div>
+    <template data-nav-season="autumn"><Autumn /></template>
+    <template data-nav-season="winter"><Winter /></template>
+  </div>
 
-  <MobileTab client:load />
+  <nav class="retro-nav relative" aria-label="主导航">
+    <div class="retro-nav-list">
+      {
+        NavConfig.map((nav) => (
+          <HeaderLink
+            class="site-tab-link retro-nav-item"
+            activeClassName="site-tab-active retro-nav-active"
+            href={nav.href}
+          >
+            <span class="retro-nav-cursor" aria-hidden="true">▶</span>
+            <span class="retro-nav-label">{nav.name}</span>
+          </HeaderLink>
+        ))
+      }
+    </div>
+  </nav>
 </header>

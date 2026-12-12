@@ -1,0 +1,147 @@
+---
+import type { MarkdownHeading } from "astro";
+import Layout from "./Layout.astro";
+import Prose from "@components/post/Prose.astro";
+import DisqusComment from "@components/post/DisqusComment/index.astro";
+import WikiSidebarNode from "@components/wiki/WikiSidebarNode.astro";
+import type { WikiDocNode, WikiTreeNode } from "@utils/wiki";
+import clsx from "clsx";
+
+interface Props {
+  title: string;
+  description?: string;
+  currentId: string;
+  showTitleHeading?: boolean;
+  breadcrumbs?: string[];
+  headings?: MarkdownHeading[];
+  tree: WikiTreeNode[];
+  prevDoc?: WikiDocNode;
+  nextDoc?: WikiDocNode;
+}
+
+const {
+  title,
+  description = "鸡排的个人知识库，整理日常折腾的代码片段、配置笔记与精选工具。",
+  currentId,
+  showTitleHeading = false,
+  breadcrumbs = [],
+  headings = [],
+  tree,
+  prevDoc,
+  nextDoc,
+} = Astro.props;
+
+const pageTitle = currentId === "intro" ? "知识库" : `${title} - 知识库`;
+const stickyLabel =
+  breadcrumbs.length > 0 ? breadcrumbs.join(" / ") : "知识库";
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<Layout title={pageTitle} description={description}>
+  {/* 左侧 280px 位置：知识库目录便利贴卡（桌面常驻，移动端折叠） */}
+  <div slot="sidebar" class="w-full lg:flex-1">
+    <details class="lg:hidden night-surface p-4">
+      <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-700 select-none">
+        <span>知识库目录</span>
+        <span class="text-xs font-mono text-slate-400">展开 / 收起</span>
+      </summary>
+      <nav
+        class="mt-3 pt-3 border-t border-slate-200/70"
+        aria-label="知识库导航"
+      >
+        <WikiSidebarNode nodes={tree} currentId={currentId} />
+      </nav>
+    </details>
+
+    <div class="hidden lg:block lg:sticky lg:top-8">
+      <div class="night-surface pixel-card-titled p-4 pt-7">
+        <a href="/wiki" class="pixel-sticky-title hover:opacity-90 transition-opacity" data-pin="cyan">
+          目录
+        </a>
+        <nav
+          class="wiki-scroll max-h-[calc(100vh-9rem)] overflow-y-auto pr-1"
+          aria-label="知识库导航"
+        >
+          <WikiSidebarNode nodes={tree} currentId={currentId} />
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  {/* 右侧 820px 主内容区：严格对齐全站其他页面 */}
+  <article class="night-surface pixel-card-titled mb-8 p-6 pt-9 sm:p-8 sm:pt-10">
+    <a href="/wiki" class="pixel-sticky-title hover:opacity-90 transition-opacity">
+      {stickyLabel}
+    </a>
+
+    {
+      tocHeadings.length > 0 && (
+        <details class="pixel-subcard mb-6 px-4 py-2.5 text-sm">
+          <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-mono font-semibold text-slate-500 select-none">
+            <span>本页目录 ({tocHeadings.length})</span>
+            <span>▾</span>
+          </summary>
+          <ul class="mt-2.5 pt-2.5 border-t border-slate-200/70 space-y-1.5 text-xs">
+            {tocHeadings.map((heading) => (
+              <li class={clsx(heading.depth === 3 && "pl-3")}>
+                <a
+                  href={`#${heading.slug}`}
+                  class="block text-slate-500 hover:text-primary-blue transition-colors"
+                >
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )
+    }
+
+    <slot name="before-content" />
+
+    <Prose>
+      {showTitleHeading && <h1>{title}</h1>}
+      <slot />
+    </Prose>
+
+    <slot name="after-content" />
+
+    {
+      (prevDoc || nextDoc) && (
+        <nav
+          aria-label="上下篇导航"
+          class="mt-10 pt-6 border-t border-slate-200/70 grid grid-cols-1 sm:grid-cols-2 gap-3"
+        >
+          {prevDoc ? (
+            <a href={prevDoc.href} class="pixel-subcard p-4 block">
+              <div class="text-xs font-mono text-slate-400">← 上一篇</div>
+              <div class="mt-1 text-sm font-bold text-slate-700">
+                {prevDoc.title}
+              </div>
+            </a>
+          ) : (
+            <div />
+          )}
+
+          {nextDoc && (
+            <a href={nextDoc.href} class="pixel-subcard p-4 block text-right">
+              <div class="text-xs font-mono text-slate-400">下一篇 →</div>
+              <div class="mt-1 text-sm font-bold text-slate-700">
+                {nextDoc.title}
+              </div>
+            </a>
+          )}
+        </nav>
+      )
+    }
+  </article>
+
+  <section class="night-surface pixel-card-titled mb-12 p-6 pt-9 sm:p-8 sm:pt-9">
+    <span class="pixel-sticky-title" data-pin="triangle">评论区</span>
+    <DisqusComment
+      shortname="jipai-knowledgebase"
+      siteName="JiPai Knowledgebase"
+      nocomment="还没有人在这里留过言..."
+    />
+  </section>
+</Layout>

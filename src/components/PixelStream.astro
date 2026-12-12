@@ -1,0 +1,100 @@
+---
+---
+
+<div
+  class="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none"
+  style="contain: strict;"
+  data-pixel-stream-bg
+  aria-hidden="true"
+>
+  {/* 底层静态全屏画布：0 FPS 躺平，仅在 窗口、季节或时段变化时重绘一次 */}
+  <canvas
+    data-pixel-stream-static
+    class="block absolute top-0 left-0"
+    style="image-rendering: pixelated; image-rendering: crisp-edges;"
+  ></canvas>
+  {/* 顶层窄河道动态画布：仅覆盖小溪走廊窄条，透明叠加，大幅缩减每帧合成面积 */}
+  <canvas
+    data-pixel-stream-anim
+    class="block absolute top-0"
+    style="image-rendering: pixelated; image-rendering: crisp-edges;"
+  ></canvas>
+</div>
+
+<div class="stream-controls fixed bottom-4 right-4 z-30 flex items-center gap-2">
+  <button
+    type="button"
+    data-pixel-stream-season-btn
+    class="pixel-float-btn px-3 py-1.5 text-xs font-medium cursor-pointer inline-flex items-center gap-1.5"
+    aria-label="切换季节"
+    title="切换春 / 夏 / 秋 / 冬"
+  >
+    <span class="pixel-btn-icon" data-season-icon data-icon="snowflake" aria-hidden="true"></span>
+    <span data-season-label>冬天</span>
+  </button>
+  <button
+    type="button"
+    data-pixel-stream-theme-btn
+    class="pixel-float-btn px-3 py-1.5 text-xs font-medium cursor-pointer inline-flex items-center gap-1.5"
+    aria-label="切换像素小溪昼夜配色"
+    title="切换白天 / 傍晚 / 夜晚"
+  >
+    <span class="pixel-btn-icon" data-theme-icon data-icon="sun" aria-hidden="true"></span>
+    <span data-theme-label>白天</span>
+  </button>
+</div>
+
+<style is:global>
+  .stream-controls button {
+    background: var(--ui-surface);
+    color: var(--ui-text);
+  }
+  .stream-controls button:hover {
+    background: var(--ui-surface-sub-hover);
+  }
+  .pixel-btn-icon {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    background-color: currentColor;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+  }
+  .pixel-btn-icon[data-icon="sun"] {
+    -webkit-mask-image: url("pixelarticons/svg/sun.svg");
+    mask-image: url("pixelarticons/svg/sun.svg");
+  }
+  .pixel-btn-icon[data-icon="sunset"] {
+    -webkit-mask-image: url("pixelarticons/svg/cloud-sun.svg");
+    mask-image: url("pixelarticons/svg/cloud-sun.svg");
+  }
+  .pixel-btn-icon[data-icon="moon"] {
+    -webkit-mask-image: url("pixelarticons/svg/moon.svg");
+    mask-image: url("pixelarticons/svg/moon.svg");
+  }
+  .pixel-btn-icon[data-icon="tree"] {
+    -webkit-mask-image: url("pixelarticons/svg/tree.svg");
+    mask-image: url("pixelarticons/svg/tree.svg");
+  }
+  .pixel-btn-icon[data-icon="sunglasses"] {
+    -webkit-mask-image: url("pixelarticons/svg/sunglasses.svg");
+    mask-image: url("pixelarticons/svg/sunglasses.svg");
+  }
+  .pixel-btn-icon[data-icon="leaf"] {
+    -webkit-mask-image: url("pixelarticons/svg/leaf.svg");
+    mask-image: url("pixelarticons/svg/leaf.svg");
+  }
+  .pixel-btn-icon[data-icon="snowflake"] {
+    -webkit-mask-image: url("pixelarticons/svg/snowflake.svg");
+    mask-image: url("pixelarticons/svg/snowflake.svg");
+  }
+</style>
+
+<script>
+  import "@src/scripts/scene";
+</script>

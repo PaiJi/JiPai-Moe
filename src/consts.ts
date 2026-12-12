@@ -3,6 +3,7 @@
 
 export const SITE_TITLE = "JiPai - 鸡排便利店";
 export const SITE_DESCRIPTION = "这里有鸡排和他的故事，还有拉面。";
+export const PAGE_SIZE = 10;
 
 export const NavConfig = [
   {
@@ -11,11 +12,11 @@ export const NavConfig = [
   },
   {
     name: "博客",
-    href: "https://blog.jipai.moe",
+    href: "/blog",
   },
   {
     name: "知识库",
-    href: "https://knowledgebase.jipai.moe",
+    href: "/wiki",
   },
   {
     name: "实验室",

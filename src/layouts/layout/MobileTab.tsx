@@ -6,14 +6,32 @@ import { NavConfig } from "@src/consts";
 
 export default function MobileTab() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
     <>
-      <nav className="fixed lg:hidden top-0 left-0 py-2 px-6 shadow bg-white w-full flex justify-between z-10">
-        <a href="/" className="font-bold text-xl text-primary-blue">
+      <nav
+        className="fixed lg:hidden top-0 left-0 h-12 px-4 w-full flex items-center justify-between z-40 backdrop-blur-md"
+        style={{
+          backgroundColor: "var(--ui-surface)",
+          borderBottom: "1.5px solid var(--ui-border)",
+          boxShadow: "0 3px 0 var(--ui-shadow)",
+        }}
+      >
+        <a
+          href="/"
+          className="font-black text-lg tracking-wide"
+          style={{ color: "var(--ui-text)" }}
+        >
           JiPa<span className="text-red-400">i</span> Store
         </a>
-        <button onClick={() => setMobileMenuOpen(true)} className="">
-          <IoMenu className="text-3xl text-primary-blue" />
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="打开导航菜单"
+          className="p-1"
+          style={{ color: "var(--ui-text)" }}
+        >
+          <IoMenu className="text-2xl" />
         </button>
       </nav>
 
@@ -22,33 +40,45 @@ export default function MobileTab() {
         open={mobileMenuOpen}
         onClose={setMobileMenuOpen}
       >
-        <div className="fixed inset-0 z-50" />
-        <DialogPanel className="fixed inset-y-0 right-0 z-50 w-full overflow-y-auto bg-white px-6 py-6 sm:max-w-sm sm:ring-1 sm:ring-gray-900/10">
-          <div className="flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs" />
+        <DialogPanel
+          className="fixed inset-y-0 right-0 z-50 w-72 max-w-[82vw] overflow-y-auto px-5 py-5"
+          style={{
+            backgroundColor: "var(--ui-surface)",
+            borderLeft: "1.5px solid var(--ui-border)",
+            color: "var(--ui-text)",
+          }}
+        >
+          <div
+            className="flex items-center justify-between pb-3 mb-4"
+            style={{ borderBottom: "1.5px solid var(--ui-border-soft)" }}
+          >
+            <span className="text-sm font-mono font-bold tracking-wider">
+              MENU
+            </span>
             <button
               type="button"
-              className="-m-2.5 rounded-md p-2.5 text-gray-700"
+              className="-m-1.5 p-1.5"
+              style={{ color: "var(--ui-text)" }}
               onClick={() => setMobileMenuOpen(false)}
             >
               <span className="sr-only">Close menu</span>
-              <IoIosClose className="text-4xl" aria-hidden="true" />
+              <IoIosClose className="text-3xl" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="mt-6 flow-root">
-            <div className="-my-6 divide-y divide-gray-500/10">
-              <div className="space-y-2 py-6">
-                {NavConfig.map((item) => (
-                  <a
-                    key={item.name}
-                    href={item.href}
-                    className="-mx-3 text-slate-600 text-base block align-baseline hover:text-primary-blue px-3 py-2"
-                  >
-                    {item.name}
-                  </a>
-                ))}
-              </div>
-            </div>
+          <div className="space-y-2">
+            {NavConfig.map((item) => (
+              <a
+                key={item.name}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="pixel-subcard block px-4 py-2.5 text-sm font-semibold"
+                style={{ color: "var(--ui-text)" }}
+              >
+                {item.name}
+              </a>
+            ))}
           </div>
         </DialogPanel>
       </Dialog>

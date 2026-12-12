@@ -1,0 +1,65 @@
+---
+import clsx from "clsx";
+import "medium-zoom/dist/style.css";
+
+interface Props {
+  className?: string;
+}
+
+const { className } = Astro.props;
+---
+
+<div class={clsx("fd-prose mx-auto max-w-none", className)}>
+  <slot />
+</div>
+
+<style is:global>
+  .medium-zoom-overlay {
+    z-index: 9998;
+    background: var(--ui-surface) !important;
+    backdrop-filter: blur(6px);
+  }
+
+  .medium-zoom-image--opened {
+    z-index: 9999;
+  }
+</style>
+
+<script>
+  import mediumZoom, { type Zoom } from "medium-zoom/dist/pure";
+
+  let zoomInstance: Zoom | null = null;
+
+  function teardownMediumZoom() {
+    if (!zoomInstance) return;
+    zoomInstance.close();
+    zoomInstance.detach();
+    zoomInstance = null;
+  }
+
+  function initMediumZoom() {
+    teardownMediumZoom();
+
+    const targets = Array.from(
+      document.querySelectorAll<HTMLImageElement>(".fd-prose img")
+    ).filter((img) => {
+      const parentLink = img.closest("a");
+      return (
+        !parentLink ||
+        !parentLink.href ||
+        parentLink.href === img.currentSrc ||
+        parentLink.href === img.src
+      );
+    });
+
+    if (!targets.length) return;
+
+    zoomInstance = mediumZoom(targets, {
+      margin: 24,
+      background: "transparent",
+    });
+  }
+
+  document.addEventListener("astro:page-load", initMediumZoom);
+  document.addEventListener("astro:before-swap", teardownMediumZoom);
+</script>

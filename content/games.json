@@ -1,0 +1,247 @@
+[
+  {
+    "name": "时光餐厅",
+    "appId": 4399360,
+    "platform": "Steam",
+    "genre": "模拟经营",
+    "status": "在玩",
+    "hours": "343",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4399360/e3a95298be01f1032783a0856d3d25ae6e029bad/header.jpg"
+  },
+  {
+    "name": "Battlefield™ 6",
+    "appId": 2807960,
+    "platform": "Steam",
+    "genre": "射击战术",
+    "status": "在玩",
+    "hours": "47",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2807960/c12d12ce3c7d217398d3fcad77427bfc9d57c570/header.jpg"
+  },
+  {
+    "name": "RimWorld",
+    "appId": 294100,
+    "platform": "Steam",
+    "genre": "模拟经营",
+    "status": "在玩",
+    "hours": "132",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/294100/76e0613b8197327299d5dbabb0a7fd7828a689a2/header.jpg"
+  },
+  {
+    "name": "HELLDIVERS™ 2",
+    "appId": 553850,
+    "platform": "Steam",
+    "genre": "射击战术",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/553850/850e2f9e5bb15c5706bb9a1edc832f4f782e8be5/header.jpg"
+  },
+  {
+    "name": "WARDOGS",
+    "platform": "PC",
+    "genre": "射击战术",
+    "status": "关注/玩过"
+  },
+  {
+    "name": "幽灵行动：荒野",
+    "appId": 460930,
+    "platform": "Steam",
+    "genre": "射击战术",
+    "status": "通关",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/460930/36ca0e082902bb8b6f4f0f3ae20de41b1a3c54c6/header.jpg"
+  },
+  {
+    "name": "幽灵行动：断点",
+    "appId": 2231380,
+    "platform": "Steam",
+    "genre": "射击战术",
+    "status": "通关",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2231380/3e05f31b9aa9fd29b9709f035e73761a908e9fbe/header.jpg"
+  },
+  {
+    "name": "逃离塔科夫",
+    "platform": "PC",
+    "genre": "射击战术",
+    "status": "沉迷过",
+    "url": "https://www.escapefromtarkov.com"
+  },
+  {
+    "name": "战地 2042",
+    "appId": 1517290,
+    "platform": "Steam",
+    "genre": "射击战术",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1517290/header.jpg"
+  },
+  {
+    "name": "命运 2",
+    "appId": 1085660,
+    "platform": "Steam",
+    "genre": "射击战术",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1085660/0ccf0dc0a8c4ec078db7ab99ddc820b2fa884441/header.jpg"
+  },
+  {
+    "name": "死亡搁浅",
+    "appId": 1850570,
+    "platform": "Steam",
+    "genre": "动作冒险",
+    "status": "通关",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1850570/header.jpg"
+  },
+  {
+    "name": "死亡搁浅 2",
+    "platform": "PS5",
+    "genre": "动作冒险",
+    "status": "通关"
+  },
+  {
+    "name": "看门狗",
+    "appId": 243470,
+    "platform": "Steam",
+    "genre": "动作冒险",
+    "status": "通关",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/243470/header.jpg"
+  },
+  {
+    "name": "看门狗 2",
+    "appId": 447040,
+    "platform": "Steam",
+    "genre": "动作冒险",
+    "status": "通关",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/447040/header.jpg"
+  },
+  {
+    "name": "看门狗：军团",
+    "appId": 2239550,
+    "platform": "Steam",
+    "genre": "动作冒险",
+    "status": "通关",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2239550/header.jpg"
+  },
+  {
+    "name": "霍格沃茨之遗",
+    "appId": 990080,
+    "platform": "Steam",
+    "genre": "动作冒险",
+    "status": "通关",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/990080/be2971b1023bccb04f993887d70ef4d2060262cf/header.jpg"
+  },
+  {
+    "name": "潜水员戴夫",
+    "appId": 1868140,
+    "platform": "Steam",
+    "genre": "动作冒险",
+    "status": "通关",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1868140/81bdb3bce15d27ca1b4554a642d91096e89be229/header.jpg"
+  },
+  {
+    "name": "底特律：变人",
+    "appId": 1222140,
+    "platform": "Steam",
+    "genre": "剧情",
+    "status": "通关",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1222140/header.jpg"
+  },
+  {
+    "name": "Impostor Factory《影子工厂》",
+    "appId": 1182620,
+    "platform": "Steam",
+    "genre": "剧情",
+    "status": "通关",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1182620/header.jpg"
+  },
+  {
+    "name": "双点博物馆",
+    "appId": 2185060,
+    "platform": "Steam",
+    "genre": "模拟经营",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2185060/f518d1aa2754296e280ba3fe0d2bd4392fa6e3eb/header.jpg"
+  },
+  {
+    "name": "双点医院",
+    "appId": 535930,
+    "platform": "Steam",
+    "genre": "模拟经营",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/535930/header.jpg"
+  },
+  {
+    "name": "双点校园",
+    "appId": 1649080,
+    "platform": "Steam",
+    "genre": "模拟经营",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1649080/header.jpg"
+  },
+  {
+    "name": "城市：天际线",
+    "appId": 255710,
+    "platform": "Steam",
+    "genre": "模拟经营",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/255710/header.jpg"
+  },
+  {
+    "name": "城市：天际线 II",
+    "appId": 949230,
+    "platform": "Steam",
+    "genre": "模拟经营",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/949230/8a8c465fa7c360e38d93c8147461e6a80375aaf7/header_alt_assets_10.jpg"
+  },
+  {
+    "name": "动物园之星",
+    "appId": 703080,
+    "platform": "Steam",
+    "genre": "模拟经营",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/703080/header.jpg"
+  },
+  {
+    "name": "监狱建筑师",
+    "appId": 233450,
+    "platform": "Steam",
+    "genre": "模拟经营",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/233450/header.jpg"
+  },
+  {
+    "name": "星露谷物语",
+    "appId": 413150,
+    "platform": "Steam",
+    "genre": "模拟经营",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/header.jpg"
+  },
+  {
+    "name": "集合啦！动物森友会",
+    "platform": "Switch",
+    "genre": "模拟经营",
+    "status": "沉迷过",
+    "cover": "https://qcloud-cdn-static.lonepixel.cn/index/fav/games/AnimalCrossingNewHorizons.jpg"
+  },
+  {
+    "name": "泰拉瑞亚",
+    "appId": 105600,
+    "platform": "Steam",
+    "genre": "沙盒生存",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/header.jpg"
+  },
+  {
+    "name": "Starbound",
+    "appId": 211820,
+    "platform": "Steam",
+    "genre": "沙盒生存",
+    "status": "沉迷过",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/211820/3ec8855d056d8695de0256594f893a9e3cb826e3/header.jpg"
+  },
+  {
+    "name": "Minecraft",
+    "platform": "PC",
+    "genre": "沙盒生存",
+    "status": "沉迷过",
+    "cover": "https://qcloud-cdn-static.lonepixel.cn/index/fav/games/minecraft.jpg",
+    "url": "https://www.minecraft.net/zh-hans"
+  }
+]

@@ -7,6 +7,34 @@ import DynamicInfoCard from "@components/home/DynamicInfoCard";
 import SimpleSwiper from "@components/Slider";
 import swiperImagesJson from "@content/swiperImages.json";
 import { QuickLinkSection } from "@components/home/QuickLink";
+import { getAllPost, getPostUrl } from "@utils/post";
+import { fetchGitHubContributions } from "@utils/github";
+import {
+  fetchBangumiCollections,
+  selectHomeBangumiGameItems,
+  selectHomeBangumiWatchItems,
+} from "@utils/bangumi";
+
+const bangumiUserId = import.meta.env.BANGUMI_USER_ID || "338144";
+const [githubContributions, bangumiAll, bangumiGamesRaw, posts] =
+  await Promise.all([
+    fetchGitHubContributions("PaiJi", 140),
+    fetchBangumiCollections(bangumiUserId, 50),
+    fetchBangumiCollections(bangumiUserId, 12, 4),
+    getAllPost(),
+  ]);
+
+const bangumiItems = selectHomeBangumiWatchItems(bangumiAll, 5);
+const playingGames = selectHomeBangumiGameItems(bangumiGamesRaw, 6);
+
+const firstPost = posts[0];
+const latestPost = firstPost
+  ? {
+      name: firstPost.data.title,
+      link: getPostUrl(firstPost.data.permalink),
+      date: firstPost.data.date.toISOString(),
+    }
+  : undefined;
 ---
 
 <Layout>
@@ -21,9 +49,15 @@ import { QuickLinkSection } from "@components/home/QuickLink";
     />
   </section>
 
-  <DynamicInfoCard client:load />
+  <DynamicInfoCard
+    latestPost={latestPost}
+    playingGames={playingGames}
+    githubContributions={githubContributions}
+    bangumiItems={bangumiItems}
+    client:load
+  />
 
-  <section class={clsx("my-4 grid grid-cols-3 xl:grid-cols-7 gap-4")}>
+  <section class={clsx("my-4 grid grid-cols-5 gap-2.5 sm:gap-4")}>
     <QuickLinkSection />
   </section>
 </Layout>

@@ -1,0 +1,328 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { fetchBangumiCollections } from "@utils/bangumi";
+
+const bangumiUserId = import.meta.env.BANGUMI_USER_ID || "338144";
+const collections = await fetchBangumiCollections(bangumiUserId, 50);
+
+const doingItems = collections.filter((item) => item.status === 3);
+const typeOrder = ["动画", "书籍", "三次元", "游戏", "音乐"];
+const presentTypes = typeOrder.filter((t) =>
+  collections.some((item) => item.subjectTypeLabel === t)
+);
+const types = ["全部", ...presentTypes];
+
+const statusOrder = ["在看", "看过", "想看", "搁置", "抛弃"];
+const presentStatuses = statusOrder.filter((s) =>
+  collections.some((item) => item.statusLabel === s)
+);
+const statuses = ["全部", ...presentStatuses];
+
+function formatDate(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}.${m}.${day}`;
+}
+---
+
+<Layout title="书影音墙" description="鸡排的 Bangumi 收藏记录。" hideSidebar={true}>
+  {/* 顶部：正在进行（在看 / 在读 / 在玩） */}
+  {
+    doingItems.length > 0 && (
+      <section class="night-surface pixel-card-titled mb-12 p-6 pt-9 sm:p-8 sm:pt-10">
+        <span class="pixel-sticky-title" data-pin="hollow">
+          最近在看
+        </span>
+
+        <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          {doingItems.map((item) => (
+            <li class="min-w-0">
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noreferrer"
+                class="group block"
+                title={item.name}
+              >
+                <div
+                  class="relative aspect-[3/4] w-full overflow-hidden border-2 bg-slate-950"
+                  style="border-color: var(--ui-border-soft); box-shadow: 3px 3px 0 0 var(--ui-shadow);"
+                >
+                  {item.cover ? (
+                    <img
+                      src={item.cover}
+                      alt={item.name}
+                      referrerpolicy="no-referrer"
+                      data-fallback={item.fallbackCover}
+                      onerror="if(!this.dataset.fb&&this.dataset.fallback){this.dataset.fb='1';this.src=this.dataset.fallback;}"
+                      class="w-full h-full object-cover object-center block transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div
+                      class="w-full h-full flex items-center justify-center p-4 text-center text-sm font-bold text-white"
+                      style="background: radial-gradient(circle at 30% 30%, #1e293b 0%, #090d16 80%);"
+                    >
+                      {item.name}
+                    </div>
+                  )}
+
+                  <span class="absolute top-2 left-2 bg-slate-950/88 px-2 py-0.5 text-[10px] font-mono text-white">
+                    {item.subjectTypeLabel}
+                  </span>
+
+                  {item.epStatus > 0 && (
+                    <span class="absolute top-2 right-2 bg-slate-950/88 px-2 py-0.5 text-[10px] font-pixel font-bold text-sky-300">
+                      {item.eps > 0 ? `${item.epStatus}/${item.eps}` : `EP ${item.epStatus}`}
+                    </span>
+                  )}
+                </div>
+
+                <div class="mt-2.5 min-w-0">
+                  <div class="text-sm font-bold text-slate-700 leading-snug truncate group-hover:underline">
+                    {item.name}
+                  </div>
+                  {item.updatedAt && (
+                    <div class="text-[11px] font-mono text-slate-400 mt-0.5">
+                      {formatDate(item.updatedAt)}
+                    </div>
+                  )}
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {/* 主体：全品类 Bangumi 收藏墙 */}
+  <section
+    class="night-surface pixel-card-titled mb-12 p-0"
+    data-bangumi-root
+  >
+    <h1 class="pixel-sticky-title" data-pin="cyan">
+      Bangumi 收藏墙
+    </h1>
+
+    {/* HUD 统计与筛选栏 */}
+    <div class="flex flex-col gap-5 px-6 pt-10 pb-6 sm:px-8 sm:pt-11 border-b border-slate-200/70">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-5">
+        <div class="flex items-baseline gap-8">
+          <div>
+            <div
+              class="text-3xl sm:text-4xl font-pixel font-bold leading-none text-slate-700"
+              data-bangumi-count
+            >
+              {collections.length}
+            </div>
+            <div class="text-[11px] font-pixel uppercase text-slate-400 mt-1.5">
+              RECORDS
+            </div>
+          </div>
+          <div>
+            <div class="text-3xl sm:text-4xl font-pixel font-bold leading-none text-slate-700">
+              {presentTypes.length}
+            </div>
+            <div class="text-[11px] font-pixel uppercase text-slate-400 mt-1.5">
+              CATEGORIES
+            </div>
+          </div>
+        </div>
+
+        {/* 分类筛选 */}
+        {types.length > 1 && (
+          <div
+            class="flex flex-wrap gap-2"
+            role="tablist"
+            aria-label="品类筛选"
+          >
+            {types.map((t, idx) => (
+              <button
+                type="button"
+                data-type-btn
+                data-type={t}
+                class:list={[
+                  "px-3.5 py-1.5 text-xs sm:text-sm font-mono font-semibold transition-colors border",
+                  idx === 0
+                    ? "bg-primary-blue-light text-primary-blue-dark border-slate-400"
+                    : "pixel-subcard text-slate-600",
+                ]}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 状态筛选 */}
+      {statuses.length > 2 && (
+        <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="状态筛选">
+          {statuses.map((s, idx) => (
+            <button
+              type="button"
+              data-status-btn
+              data-status={s}
+              class:list={[
+                "px-2.5 py-1 text-xs font-mono font-semibold transition-colors border",
+                idx === 0
+                  ? "bg-primary-blue-light text-primary-blue-dark border-slate-400"
+                  : "pixel-subcard text-slate-500",
+              ]}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+
+    {collections.length === 0 ? (
+      <div class="px-6 py-14 text-center text-sm text-slate-500">
+        当前构建未能拉取到 Bangumi 收藏记录，可以直接前往{" "}
+        <a
+          href={`https://bgm.tv/user/${bangumiUserId}`}
+          target="_blank"
+          rel="noreferrer"
+          class="underline font-semibold"
+          style="color: var(--ui-accent-text)"
+        >
+          bgm.tv/user/{bangumiUserId}
+        </a>{" "}
+        查看。
+      </div>
+    ) : (
+      <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 p-6 sm:p-8">
+        {collections.map((item) => (
+          <li
+            data-bangumi-item
+            data-type={item.subjectTypeLabel}
+            data-status={item.statusLabel}
+            class="min-w-0"
+          >
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noreferrer"
+              class="group block"
+              title={item.name}
+            >
+              <div
+                class="relative aspect-[3/4] w-full overflow-hidden border-2 bg-slate-950"
+                style="border-color: var(--ui-border-soft); box-shadow: 3px 3px 0 0 var(--ui-shadow);"
+              >
+                {item.cover ? (
+                  <img
+                    src={item.cover}
+                    alt={item.name}
+                    referrerpolicy="no-referrer"
+                    loading="lazy"
+                    data-fallback={item.fallbackCover}
+                    onerror="if(!this.dataset.fb&&this.dataset.fallback){this.dataset.fb='1';this.src=this.dataset.fallback;}"
+                    class="w-full h-full object-cover object-center block transition-transform duration-500 group-hover:scale-105"
+                  />
+                ) : (
+                  <div
+                    class="w-full h-full flex items-center justify-center p-4 text-center text-sm font-bold text-white"
+                    style="background: radial-gradient(circle at 30% 30%, #1e293b 0%, #090d16 80%);"
+                  >
+                    {item.name}
+                  </div>
+                )}
+
+                <span class="absolute top-2 left-2 bg-slate-950/88 px-2 py-0.5 text-[10px] font-mono text-white">
+                  {item.subjectTypeLabel}
+                </span>
+
+                {item.rate > 0 && (
+                  <span class="absolute top-2 right-2 bg-slate-950/88 px-2 py-0.5 text-[10px] font-pixel font-bold text-amber-300">
+                    ★{item.rate}
+                  </span>
+                )}
+              </div>
+
+              <div class="mt-2.5 min-w-0">
+                <h2 class="text-sm font-bold text-slate-700 leading-snug truncate group-hover:underline">
+                  {item.name}
+                </h2>
+                <div class="mt-0.5 flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+                  <span class="truncate">
+                    {item.displayStatusLabel}
+                    {item.epStatus > 0 && item.eps > 0
+                      ? ` · ${item.epStatus}/${item.eps}`
+                      : ""}
+                  </span>
+                  {item.updatedAt && (
+                    <span class="shrink-0">{formatDate(item.updatedAt)}</span>
+                  )}
+                </div>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</Layout>
+
+<script>
+  function initBangumiWall() {
+    const root = document.querySelector<HTMLElement>("[data-bangumi-root]");
+    if (!root) return;
+
+    const typeBtns = root.querySelectorAll<HTMLButtonElement>("[data-type-btn]");
+    const statusBtns = root.querySelectorAll<HTMLButtonElement>("[data-status-btn]");
+    const items = root.querySelectorAll<HTMLElement>("[data-bangumi-item]");
+    const countEl = root.querySelector<HTMLElement>("[data-bangumi-count]");
+
+    let activeType = "全部";
+    let activeStatus = "全部";
+
+    function applyFilter() {
+      let visible = 0;
+      items.forEach((item) => {
+        const matchType = activeType === "全部" || item.dataset.type === activeType;
+        const matchStatus = activeStatus === "全部" || item.dataset.status === activeStatus;
+        const show = matchType && matchStatus;
+        item.toggleAttribute("hidden", !show);
+        if (show) visible += 1;
+      });
+
+      if (countEl) countEl.textContent = String(visible);
+
+      typeBtns.forEach((btn) => {
+        const isAct = btn.dataset.type === activeType;
+        btn.className = isAct
+          ? "px-3.5 py-1.5 text-xs sm:text-sm font-mono font-semibold transition-colors border bg-primary-blue-light text-primary-blue-dark border-slate-400"
+          : "px-3.5 py-1.5 text-xs sm:text-sm font-mono font-semibold transition-colors border pixel-subcard text-slate-600";
+      });
+
+      statusBtns.forEach((btn) => {
+        const isAct = btn.dataset.status === activeStatus;
+        btn.className = isAct
+          ? "px-2.5 py-1 text-xs font-mono font-semibold transition-colors border bg-primary-blue-light text-primary-blue-dark border-slate-400"
+          : "px-2.5 py-1 text-xs font-mono font-semibold transition-colors border pixel-subcard text-slate-500";
+      });
+    }
+
+    typeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeType = btn.dataset.type || "全部";
+        applyFilter();
+      });
+    });
+
+    statusBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeStatus = btn.dataset.status || "全部";
+        applyFilter();
+      });
+    });
+  }
+
+  document.addEventListener("astro:page-load", initBangumiWall);
+</script>

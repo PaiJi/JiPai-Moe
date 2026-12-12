@@ -1,0 +1,51 @@
+---
+import Pagination from "@components/post/Pagination.astro";
+import PostList from "@components/post/PostList.astro";
+import Layout from "@layouts/Layout.astro";
+import { getAllTag, getTagPosts } from "@utils/post";
+import type { PaginateFunction } from "astro";
+import { PAGE_SIZE } from "@src/consts";
+
+export async function getStaticPaths({
+  paginate,
+}: {
+  paginate: PaginateFunction;
+}) {
+  const allTags = await getAllTag();
+
+  const flatPathsPromise = allTags.map(async (tag) => {
+    const filteredPosts = await getTagPosts(tag);
+    return paginate(filteredPosts, {
+      params: { tag },
+      props: { posts: filteredPosts },
+      pageSize: PAGE_SIZE,
+    });
+  });
+
+  return (await Promise.all(flatPathsPromise)).flatMap((item) => item);
+}
+
+const { page } = Astro.props;
+const params = Astro.params;
+---
+
+<Layout title={`标签: ${params.tag}`}>
+  <section class="night-surface pixel-card-titled mb-12 p-6 pt-9 sm:p-8 sm:pt-9">
+    <h1 class="pixel-sticky-title">标签 · #{params.tag}</h1>
+
+    <PostList posts={page.data} />
+
+    <div class="flex justify-between">
+      {
+        page.url.prev && (
+          <Pagination type="prev" buttonLabel="PREV" url={page.url.prev} />
+        )
+      }
+      {
+        page.url.next && (
+          <Pagination type="next" buttonLabel="NEXT" url={page.url.next} />
+        )
+      }
+    </div>
+  </section>
+</Layout>
