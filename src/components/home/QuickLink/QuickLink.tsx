@@ -15,13 +15,13 @@ export default function QuickLink({
     <a href={href}>
       <div
         className={clsx(
-          "p-6 h-full group transition hover:drop-shadow-2xl",
+          "quick-link-card p-3.5 sm:p-6 h-full group transition hover:drop-shadow-2xl",
           ContainerStyle
         )}
         style={{ backgroundColor: lightenColor(primaryColor, 0.1) }}
       >
         <div
-          className="text-3xl leading-3 text-center h-full items-center flex justify-center group-hover:scale-150 transition-all"
+          className="quick-link-icon text-3xl leading-3 text-center h-full items-center flex justify-center group-hover:scale-150 transition-all"
           style={{ color: primaryColor }}
         >
           {icon}

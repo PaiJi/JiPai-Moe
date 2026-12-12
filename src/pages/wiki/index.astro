@@ -1,0 +1,34 @@
+---
+import { render } from "astro:content";
+import WikiLayout from "@layouts/WikiLayout.astro";
+import {
+  buildWikiTree,
+  flattenWikiDocs,
+  getAllWikiDocs,
+  getWikiTitle,
+  hasMarkdownH1,
+} from "@utils/wiki";
+
+const docs = await getAllWikiDocs();
+const tree = buildWikiTree(docs);
+const flatDocs = flattenWikiDocs(tree);
+
+const introDoc = docs.find((doc) => doc.id === "intro");
+const rendered = introDoc ? await render(introDoc) : null;
+const Content = rendered?.Content;
+const headings = rendered?.headings ?? [];
+
+const currentIndex = flatDocs.findIndex((d) => d.id === "intro");
+const nextDoc = currentIndex >= 0 ? flatDocs[currentIndex + 1] : flatDocs[0];
+---
+
+<WikiLayout
+  title={introDoc ? getWikiTitle(introDoc) : "知识库"}
+  currentId="intro"
+  showTitleHeading={!hasMarkdownH1(introDoc?.body)}
+  headings={headings}
+  tree={tree}
+  nextDoc={nextDoc}
+>
+  {Content && <Content />}
+</WikiLayout>

@@ -1,0 +1,99 @@
+---
+const leaves = ["#ca532a", "#f9b52f", "#da7830", "#a64830", "#e59625"];
+// 松果的位置跟树冠共用 48 × 80 的像素坐标。
+const branches = [[33, 25], [11, 38], [20, 15], [39, 39]];
+---
+
+<div data-autumn class="leaf-bed">
+  <svg class="stump" viewBox="0 0 22 17" shape-rendering="crispEdges" aria-hidden="true">
+    <path fill="#75422d" d="M3 1h16v1h1v11h1v2h1v2H0v-2h1v-2h1V2h1Z" />
+    <path fill="#b56a39" d="M3 4h16v9h1v2H2v-2h1Z" />
+    <path fill="#e9a858" d="M3 2h16v2H3Zm1 4h1v6H4zm12 2h1v6h-1Z" />
+    <path fill="#492c29" d="M6 10h1V8h2V7h4v1h2v2h1v7H6Z" />
+    <path fill="#f2c174" d="M4 1h14v1H4Z" />
+  </svg>
+  <div class="pantry" aria-hidden="true">
+    {Array.from({length: 6}, () => <i></i>)}
+  </div>
+  <button type="button" class="squirrel" data-squirrel aria-expanded="false" aria-label="展开树林" title="看看松树上有什么">
+    <svg viewBox="0 0 22 17" shape-rendering="crispEdges" aria-hidden="true">
+      <g class="tail">
+        <path fill="#843b29" d="M12 15V9h3V7h-2V3h1V1h6v1h1v2h1v7h-1v2h-2v2Z" />
+        <path fill="#df7631" d="M13 14v-4h4V6h-3V3h1V2h4v1h1v2h1v5h-1v2h-2v2Z" />
+        <path fill="#ffb458" d="M15 2h4v1h1v2h-2V4h-3Z" />
+      </g>
+      <path fill="#873924" d="M0 8h1V6h2V2h2v2h2V1h2v5h2v2h2v1h1v6h1v2H4v-2h1v-3H2v-1H1V9H0Z" />
+      <path fill="#d9662b" d="M2 7h2V5h4V3h1v4h1v2h2v1h1v5H6v-4H3v-1H2Z" />
+      <path fill="#ffdfa1" d="M2 9h4V8h2v3h1v4H6v-4H3v-1H2Z" />
+      <path fill="#392635" d="M3 6h2v2H3zM0 8h2v1H0Z" />
+      <path fill="#9e4521" d="M4 12h4v1H4Z" />
+    </svg>
+  </button>
+  <template data-branches>
+    {branches.map(([x, y]) => (
+      <svg class="pinecone" style={`--x:${x / 48 * 100}%;--y:${y / 80 * 100}%`} viewBox="0 0 7 9" shape-rendering="crispEdges" aria-hidden="true">
+        <path fill="#583025" d="M3 0h1v1h2v2h1v3H6v2H4v1H3V8H1V6H0V3h1V1h2Z" />
+        <path fill="#bd662c" d="M2 2h3v1H2ZM1 4h5v2H5v1H2V6H1Z" />
+        <path fill="#ffcc73" d="M2 2h1v1H2ZM1 4h2v1H1Zm3 0h1v1H4ZM3 6h1v1H3Z" />
+      </svg>
+    ))}
+  </template>
+  {[5, 8, 18, 26, 38, 44, 46, 55, 64, 70, 76, 90, 11, 43, 63, 82].map((left, i) => (
+    <svg class="dry-leaf" viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" style={`left:${left}%;color:${leaves[i % leaves.length]};width:${10 + i % 3 * 2}px;animation-delay:${-i * 2.5}s`}>
+      <path fill="currentColor" d={i % 2 ? "M0 5h1V3h2V2h2V1h4v3H8v2H6v1H1V6H0Z" : "M0 3h2V2h1v1h1V0h1v2h1v1h1V2h2v2H8v1H7v1H3v1H2V5H1Z"} />
+      <path fill="#8b4427" d="M0 7h2V6h2V5h2v1H4v1H2v1H0Z" />
+    </svg>
+  ))}
+</div>
+
+<style>
+  .leaf-bed {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--pine-space);
+    overflow: clip;
+    pointer-events: none;
+  }
+  .leaf-bed > * { position: absolute; bottom: 2px; }
+  .stump { width: 44px; right: 0; }
+  .pantry { right: 12px; width: 20px; display: flex; flex-wrap: wrap-reverse; gap: 1px; }
+  .pantry i { visibility: hidden; width: 6px; height: 7px; background: #ffb644; border-top: 3px solid #a96336; }
+  .squirrel {
+    width: 44px;
+    left: 0;
+    transform-origin: center bottom;
+    z-index: 2;
+    cursor: pointer;
+    pointer-events: auto;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+  .squirrel:focus-visible { outline: 2px dashed var(--ui-border); outline-offset: -2px; }
+  .squirrel::before { content: ""; position: absolute; inset: -12px -4px 0; }
+  .squirrel > svg:first-child { width: 100%; pointer-events: none; }
+  .pinecone { position: absolute; width: 12px; pointer-events: none; }
+  :global(.pine) .pinecone { left: var(--x); top: var(--y); transform: translate(-50%, -50%); }
+  .leaf-bed > .pinecone { left: 0; z-index: 1; }
+  .squirrel .pinecone { left: 3px; bottom: 0; transform: rotate(25deg); }
+  .dry-leaf { bottom: 0; transform: rotate(20deg); }
+  .dry-leaf:nth-child(odd) { transform: rotate(-35deg); }
+  :global(html[data-stream-theme="night"]) .leaf-bed { filter: brightness(0.82) saturate(0.85); }
+  @media (max-width: 1023px) {
+    .stump { width: 36px; }
+    .pantry { right: 8px; }
+    .squirrel { width: 38px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tail { transform-origin: 60% 80%; animation: flick 4.5s steps(4) infinite; }
+    .dry-leaf:nth-last-child(-n + 4) { animation: drift 10s linear infinite; }
+  }
+  @keyframes flick { 0%, 75%, 100% { transform: none; } 85% { transform: rotate(-12deg); } }
+  @keyframes drift {
+    0% { opacity: 0; transform: translate(-8px, -60px) rotate(-50deg); }
+    5% { opacity: 1; }
+    18% { transform: translate(12px, -35px) rotate(40deg); }
+    36%, 90% { opacity: 1; transform: translate(-3px, 0) rotate(150deg); }
+    100% { opacity: 0; transform: translate(-3px, 0) rotate(150deg); }
+  }
+</style>

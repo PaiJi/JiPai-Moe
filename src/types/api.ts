@@ -1,42 +1,9 @@
-export type NewestPost = {
-  name: string
-  link: string
-  date: string
-  summary: string
-}
-
-export type LastFM = {
-  recenttracks: {
-    track: {
-      artist: {
-        mbid: string
-        "#text": string
-      }
-      streamable: string
-      image: {
-        size: string
-        "#text": string
-      }[]
-      mbid: string
-      album: {
-        mbid: string
-        "#text": string
-      }
-      name: string
-      url: string
-      date: {
-        uts: string
-        "#text": string
-      }
-    }[]
-    "@attr": {
-      user: string
-      totalPages: string
-      page: string
-      perPage: string
-      total: string
-    }
-  }
+export type MastodonMediaAttachment = {
+  id: string
+  type: string
+  url: string
+  preview_url: string
+  description?: string | null
 }
 
 export type Mastodon = {
@@ -86,7 +53,7 @@ export type Mastodon = {
       verified_at: string | null
     }[]
   }
-  media_attachments: any[]
+  media_attachments: MastodonMediaAttachment[]
   mentions: any[]
   tags: any[]
   emojis: any[]
@@ -95,7 +62,5 @@ export type Mastodon = {
 }
 
 export type AIO = {
-  newestPost: NewestPost
-  recentlyListen: LastFM
-  mastodon: Mastodon
+  mastodon: Mastodon | null
 }

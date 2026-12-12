@@ -1,0 +1,69 @@
+---
+import type { CollectionEntry } from "astro:content";
+import clsx from "clsx";
+import FormattedDate from "../FormattedDate.astro";
+import { Image } from "astro:assets";
+import { getCategoryUrl, getPostUrl, getTagUrl } from "@utils/post";
+
+interface Props {
+  post: CollectionEntry<"blog">;
+}
+
+const { post } = Astro.props;
+const { permalink, heroImage, title, categories, tags } = post.data;
+const isCoverExist = Boolean(heroImage);
+const postHref = getPostUrl(permalink);
+---
+
+<li class="pixel-subcard pixel-subcard-hover p-4 sm:p-5">
+  <div class={clsx("flex flex-col sm:flex-row gap-4 sm:items-center")}>
+    {
+      isCoverExist && heroImage && (
+        <a
+          href={postHref}
+          class="sm:w-44 shrink-0 overflow-hidden border border-slate-200/70 block"
+        >
+          <Image
+            alt={title}
+            class="w-full h-36 sm:h-28 object-cover object-center block"
+            src={heroImage}
+            height={160}
+            width={240}
+          />
+        </a>
+      )
+    }
+
+    <div class="min-w-0 flex-1 flex flex-col gap-2">
+      <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-400">
+        <FormattedDate date={post.data.date} />
+        {
+          categories?.map((c) => (
+            <a
+              href={getCategoryUrl(c)}
+              class="bg-primary-blue-light px-1.5 py-0.5 text-primary-blue-dark hover:opacity-80"
+            >
+              {c}
+            </a>
+          ))
+        }
+        {
+          tags?.map((tag) => (
+            <a
+              href={getTagUrl(tag)}
+              class="text-slate-400 hover:text-primary-blue"
+            >
+              #{tag}
+            </a>
+          ))
+        }
+      </div>
+
+      <a href={postHref} class="group block">
+        <h3 class="text-lg sm:text-xl font-bold text-slate-700 group-hover:text-primary-blue transition-colors leading-snug">
+          {title}
+        </h3>
+      </a>
+    </div>
+  </div>
+</li>

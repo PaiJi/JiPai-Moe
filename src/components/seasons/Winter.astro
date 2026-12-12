@@ -1,0 +1,418 @@
+---
+import Penguins from "./Penguins.astro";
+
+// 20 颗错峰飘落的雪花（大小软圆点 + 几颗晶莹小雪花，纯 CSS GPU 动画，0 JS）
+const SNOWFLAKES = [
+  { left: 3, size: 3, dur: 5.4, delay: -0.6, sway: 8, crystal: false },
+  { left: 8, size: 2, dur: 6.8, delay: -3.1, sway: -6, crystal: false },
+  { left: 12, size: 5, dur: 6.2, delay: -1.4, sway: 9, crystal: true },
+  { left: 17, size: 3, dur: 5.1, delay: -4.2, sway: -7, crystal: false },
+  { left: 22, size: 2, dur: 6.5, delay: -0.9, sway: 6, crystal: false },
+  { left: 27, size: 4, dur: 5.8, delay: -2.6, sway: -8, crystal: false },
+  { left: 32, size: 5, dur: 7.0, delay: -4.8, sway: 7, crystal: true },
+  { left: 37, size: 2, dur: 5.3, delay: -1.9, sway: -5, crystal: false },
+  { left: 42, size: 3, dur: 6.1, delay: -3.4, sway: 8, crystal: false },
+  { left: 47, size: 2, dur: 5.6, delay: -0.3, sway: -6, crystal: false },
+  { left: 52, size: 5, dur: 6.7, delay: -2.2, sway: 9, crystal: true },
+  { left: 57, size: 3, dur: 5.0, delay: -4.0, sway: -7, crystal: false },
+  { left: 62, size: 2, dur: 6.4, delay: -1.2, sway: 6, crystal: false },
+  { left: 67, size: 4, dur: 5.7, delay: -3.7, sway: -8, crystal: false },
+  { left: 72, size: 3, dur: 6.0, delay: -0.8, sway: 7, crystal: false },
+  { left: 77, size: 5, dur: 6.9, delay: -2.9, sway: -9, crystal: true },
+  { left: 82, size: 2, dur: 5.2, delay: -4.4, sway: 6, crystal: false },
+  { left: 86, size: 3, dur: 6.3, delay: -1.7, sway: -7, crystal: false },
+  { left: 91, size: 2, dur: 5.5, delay: -3.0, sway: 5, crystal: false },
+  { left: 95, size: 4, dur: 6.1, delay: -0.5, sway: -6, crystal: false },
+];
+---
+
+{/* 导航栏上方柔和飘雪带（纯 CSS 轻摆飘落，不阻挡任何点击） */}
+<div
+  class="nav-snow-sky pointer-events-none absolute bottom-0 left-0 right-0 h-[var(--pine-space)] overflow-hidden select-none z-10"
+  aria-hidden="true"
+>
+  {
+    SNOWFLAKES.map((f) =>
+      f.crystal ? (
+        <svg
+          viewBox="0 0 5 5"
+          shape-rendering="crispEdges"
+          class="nav-snowflake nav-snowflake-crystal"
+          style={`left:${f.left}%;width:10px;height:10px;--snow-dur:${f.dur}s;--snow-delay:${f.delay}s;--snow-sway:${f.sway}px;`}
+        >
+          {/* 经典 5×5 像素十字雪花 */}
+          <rect x="2" y="0" width="1" height="5" fill="currentColor" />
+          <rect x="0" y="2" width="5" height="1" fill="currentColor" />
+          <rect x="2" y="2" width="1" height="1" fill="#ffffff" />
+        </svg>
+      ) : (
+        <span
+          class="nav-snowflake nav-snowflake-dot"
+          style={`left:${f.left}%;width:${f.size}px;height:${f.size}px;--snow-dur:${f.dur}s;--snow-delay:${f.delay}s;--snow-sway:${f.sway}px;`}
+        />
+      )
+    )
+  }
+</div>
+
+{/* 导航栏顶缘：加厚纯像素风三层积雪枕 */}
+<svg
+  viewBox="0 0 160 12"
+  preserveAspectRatio="none"
+  shape-rendering="crispEdges"
+  class="nav-snow-drift pointer-events-none absolute -top-[16px] left-0 right-0 w-full h-[18px] select-none z-10 block"
+  aria-hidden="true"
+>
+  {/* 冰蓝雪顶高光描边 */}
+  <path
+    fill="var(--nav-snow-top, #bae6fd)"
+    d="M1 12V8H5V6H12V4H24V5H32V7H40V5H48V3H62V5H70V7H78V5H86V3H98V5H106V7H114V5H122V3H136V5H146V7H154V9H159V12Z"
+  />
+  {/* 淡蓝雪影过渡层 */}
+  <path
+    fill="var(--nav-snow-mid, #e0f2fe)"
+    d="M2 12V9H6V7H13V5H23V6H33V8H41V6H49V4H61V6H71V8H79V6H87V4H97V6H107V8H115V6H123V4H135V6H145V8H155V10H158V12Z"
+  />
+  {/* 纯白蓬松厚积雪主体 */}
+  <path
+    fill="var(--nav-snow-bot, #ffffff)"
+    d="M3 12V10H7V8H14V6H22V7H34V9H42V7H50V5H60V7H72V9H80V7H88V5H96V7H108V9H116V7H124V5H134V7H144V9H154V11H157V12Z"
+  />
+</svg>
+
+{/* 导航栏雪地，滚动两颗雪球相碰即可堆成雪人。 */}
+<div class="nav-snow-window absolute -top-[52px] h-[52px] z-20 pointer-events-none select-none">
+  <div data-snow-playground class="relative h-full">
+    <Penguins />
+
+    {/* 两颗可拖拽滚大的像素雪球 */}
+    {[0, 1].map(idx => (
+      <button
+        type="button"
+        data-snowball={idx}
+        class="nav-snowball pointer-events-auto absolute bottom-[6px] cursor-grab active:cursor-grabbing touch-none"
+        title="拖动雪球，碰在一起就能堆雪人。试试滚成一大一小！"
+        aria-label={`可拖拽像素雪球 ${idx + 1}`}
+      >
+        <svg viewBox="0 0 8 8" shape-rendering="crispEdges" class="w-full h-full block">
+          <rect x="2" y="0" width="4" height="8" fill="#93c5fd" />
+          <rect x="0" y="2" width="8" height="4" fill="#93c5fd" />
+          <rect x="1" y="1" width="6" height="6" fill="#bae6fd" />
+          <rect x="2" y="1" width="3" height="5" fill="#ffffff" />
+          <rect x="1" y="2" width="5" height="3" fill="#ffffff" />
+          {/* 保持受光面朝上，只让雪粒随球一起转。 */}
+          <g class="nav-snow-grains">
+            <rect x="2" y="2" width="1" height="1" fill="#93c5fd" />
+            <rect x="5" y="4" width="1" height="1" fill="#dbeafe" />
+          </g>
+        </svg>
+      </button>
+    ))}
+
+    {/* 模板只提供配饰，头和身体用玩家滚出来的两颗雪球。 */}
+    <template data-snowman-template>
+      <button type="button" data-built-snowman class="nav-built-snowman pointer-events-auto absolute bottom-[6px] cursor-pointer">
+        <span data-body>
+          <svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+            <path fill="#78350f" d="M-2 2h1v1h2v1h1v1H0V4h-2zM14 2h-1v1h-2v1h-1v1h2V4h2z" />
+            <path fill="#334155" d="M5 4h1.5v1.5H5zM5 7h1.5v1.5H5z" />
+          </svg>
+        </span>
+        <span data-head>
+          <svg data-face viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">
+            <path fill="#1e293b" d="M2 -3h6v3h2v1H0V0h2zM2.5 3h1.5v1.5H2.5zM6 3h1.5v1.5H6z" />
+            <path fill="#f97316" d="M5 5h4v1H5z" />
+            <path fill="var(--scarf)" d="M2 -1h6v1H2zM0 8.5h10v1.5H8v3H6.5v-3H0z" />
+          </svg>
+        </span>
+      </button>
+    </template>
+  </div>
+</div>
+
+<style is:global>
+  @keyframes nav-snow-fall {
+    0% {
+      transform: translate3d(0, -6px, 0);
+      opacity: 0;
+    }
+    15% {
+      opacity: 0.9;
+    }
+    50% {
+      transform: translate3d(var(--snow-sway, 6px), calc(var(--pine-space) * 0.5), 0);
+      opacity: 0.85;
+    }
+    85% {
+      opacity: 0.7;
+    }
+    100% {
+      transform: translate3d(calc(var(--snow-sway, 6px) * -0.4), var(--pine-space), 0);
+      opacity: 0;
+    }
+  }
+
+  .nav-snowflake {
+    position: absolute;
+    top: 0;
+    animation: nav-snow-fall calc(var(--snow-dur, 6s) * 1.6) steps(84, end) calc(var(--snow-delay, 0s) * 1.6)
+      infinite;
+    will-change: transform, opacity;
+  }
+
+  .nav-snowflake-dot {
+    background-color: #93c5fd;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+  }
+
+  .nav-snowflake-crystal {
+    color: #93c5fd;
+  }
+
+  :root {
+    --nav-snow-top: #bfdbfe;
+    --nav-snow-mid: #e0f2fe;
+    --nav-snow-bot: #ffffff;
+  }
+
+  .nav-snow-stroke {
+    stroke: rgba(147, 197, 253, 0.78);
+  }
+
+  /* 傍晚主题：暖色晚霞雪 */
+  html[data-stream-theme="sunset"] {
+    --nav-snow-top: #fed7aa;
+    --nav-snow-mid: #ffedd5;
+    --nav-snow-bot: #fffaf5;
+  }
+  html[data-stream-theme="sunset"] .nav-snowflake-dot {
+    background-color: #fdba74;
+    box-shadow: 0 0 4px rgba(253, 186, 116, 0.65);
+  }
+  html[data-stream-theme="sunset"] .nav-snowflake-crystal {
+    color: #fb923c;
+  }
+  html[data-stream-theme="sunset"] .nav-snow-stroke {
+    stroke: rgba(251, 146, 60, 0.55);
+  }
+
+  /* 夜晚主题：月光冰晶雪 */
+  html[data-stream-theme="night"] {
+    --nav-snow-top: #93c5fd;
+    --nav-snow-mid: #bae6fd;
+    --nav-snow-bot: #e0f2fe;
+  }
+  html[data-stream-theme="night"] .nav-snowflake-dot {
+    background-color: #e0f2fe;
+    box-shadow: 0 0 5px rgba(186, 230, 253, 0.8);
+  }
+  html[data-stream-theme="night"] .nav-snowflake-crystal {
+    color: #e0f2fe;
+  }
+  html[data-stream-theme="night"] .nav-snow-stroke {
+    stroke: rgba(186, 230, 253, 0.7);
+  }
+
+  .nav-snow-window {
+    left: -72px;
+    right: calc(-1 * var(--snow-gutter, 0px));
+    padding-left: 72px;
+    padding-right: var(--snow-gutter, 0px);
+    overflow-x: clip;
+  }
+
+  .nav-snowball {
+    padding: 0;
+    border: none;
+    background: transparent;
+    transform: translateX(-50%);
+    transition: filter 0.12s ease;
+  }
+
+  [data-snowball="0"] {
+    left: 58%;
+    width: 11px;
+    height: 11px;
+  }
+
+  [data-snowball="1"] {
+    left: 74%;
+    width: 13px;
+    height: 13px;
+  }
+
+  [data-snow-bound] .nav-snowball {
+    left: 0;
+    width: 26px;
+    height: 26px;
+  }
+
+  .nav-snowball svg {
+    transform-origin: center bottom;
+  }
+
+  .nav-snow-grains {
+    transform-origin: center;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nav-snowball:hover {
+      filter: drop-shadow(0 0 4px rgba(147, 197, 253, 0.95));
+    }
+  }
+
+  .nav-built-snowman {
+    padding: 0;
+    border: none;
+    background: transparent;
+    transform: translateX(-50%);
+  }
+
+  .nav-built-snowman > span {
+    position: absolute;
+    inset-inline: 0;
+    margin-inline: auto;
+    bottom: 0;
+    aspect-ratio: 1;
+  }
+
+  .nav-built-snowman svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .nav-built-snowman[data-facing="left"] [data-face] {
+    transform-origin: center;
+    transform: scaleX(-1);
+  }
+
+  @keyframes snowman-hop {
+    0%,
+    100% {
+      transform: translateX(-50%) translateY(0);
+    }
+    40% {
+      transform: translateX(-50%) translateY(-8px);
+    }
+    70% {
+      transform: translateX(-50%) translateY(-2px);
+    }
+  }
+
+  .nav-built-snowman.is-hopping {
+    animation: snowman-hop 0.42s steps(6, end);
+  }
+
+  @keyframes snow-puff {
+    0% {
+      opacity: 0.95;
+      transform: translate3d(0, 0, 0);
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(var(--px, 0px), var(--py, -10px), 0);
+    }
+  }
+
+  .nav-snow-puff {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px #bae6fd;
+    pointer-events: none;
+    animation: snow-puff 0.5s steps(5, end) forwards;
+  }
+
+  @keyframes snowman-debris-fall {
+    0% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    28% {
+      opacity: 1;
+      transform: translate3d(calc(var(--dx, 0px) * 0.45), var(--peak-y, -14px), 0)
+        rotate(calc(var(--rot, 90deg) * 0.45));
+    }
+    75% {
+      opacity: 0.95;
+      transform: translate3d(var(--dx, 0px), var(--end-y, 18px), 0)
+        rotate(var(--rot, 90deg));
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(calc(var(--dx, 0px) * 1.08), calc(var(--end-y, 18px) + 6px), 0)
+        rotate(calc(var(--rot, 90deg) * 1.15));
+    }
+  }
+
+  .nav-snowman-debris {
+    position: absolute;
+    pointer-events: none;
+    z-index: 25;
+    animation: snowman-debris-fall var(--dur, 0.65s) cubic-bezier(0.25, 0.1, 0.55, 1) forwards;
+    will-change: transform, opacity;
+  }
+
+  @keyframes snow-toast-pop {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 3px);
+    }
+    14% {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    82% {
+      opacity: 1;
+      transform: translate(-50%, -3px);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -6px);
+    }
+  }
+
+  .nav-snow-toast {
+    position: absolute;
+    bottom: 52px;
+    padding: 2px 8px;
+    font-size: 11px;
+    line-height: 1.3;
+    font-weight: 700;
+    white-space: nowrap;
+    background: var(--ui-note-bg);
+    color: var(--ui-note-text);
+    border: 2px solid var(--ui-border);
+    box-shadow: 2px 2px 0 var(--ui-shadow);
+    pointer-events: none;
+    z-index: 40;
+    animation: snow-toast-pop 1.6s steps(10, end) forwards;
+  }
+
+  .nav-snow-toast.is-below {
+    bottom: auto;
+    top: calc(100% + 6px);
+  }
+
+  @media (max-width: 1023px) {
+    .nav-snowball::before, .nav-built-snowman::before {
+      content: "";
+      position: absolute;
+      inset: -14px -8px 0;
+    }
+    .nav-snow-toast { left: 50% !important; bottom: 55px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-snowflake, .nav-snow-puff, .nav-snowman-debris {
+      display: none;
+    }
+    .nav-built-snowman.is-hopping, .nav-snow-toast {
+      animation: none;
+    }
+  }
+</style>

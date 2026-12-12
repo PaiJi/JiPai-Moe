@@ -1,0 +1,64 @@
+---
+import { type CollectionEntry, render } from "astro:content";
+import WikiLayout from "@layouts/WikiLayout.astro";
+import {
+  buildWikiTree,
+  flattenWikiDocs,
+  getAllWikiDocs,
+  getWikiBreadcrumbs,
+  getWikiTitle,
+  hasMarkdownH1,
+  type WikiDocNode,
+  type WikiTreeNode,
+} from "@utils/wiki";
+
+export async function getStaticPaths() {
+  const docs = await getAllWikiDocs();
+  const tree = buildWikiTree(docs);
+  const flatDocs = flattenWikiDocs(tree);
+
+  return docs
+    .filter((doc) => doc.id !== "intro")
+    .map((doc) => {
+      const idx = flatDocs.findIndex((d) => d.id === doc.id);
+      return {
+        params: { slug: doc.id },
+        props: {
+          doc,
+          tree,
+          prevDoc: idx > 0 ? flatDocs[idx - 1] : undefined,
+          nextDoc:
+            idx >= 0 && idx < flatDocs.length - 1
+              ? flatDocs[idx + 1]
+              : undefined,
+        },
+      };
+    });
+}
+
+interface Props {
+  doc: CollectionEntry<"wiki">;
+  tree: WikiTreeNode[];
+  prevDoc?: WikiDocNode;
+  nextDoc?: WikiDocNode;
+}
+
+const { doc, tree, prevDoc, nextDoc } = Astro.props;
+const { Content, headings } = await render(doc);
+const title = getWikiTitle(doc);
+const breadcrumbs = getWikiBreadcrumbs(doc.id, tree);
+---
+
+<WikiLayout
+  title={title}
+  description={doc.data.description}
+  currentId={doc.id}
+  showTitleHeading={!hasMarkdownH1(doc.body)}
+  breadcrumbs={breadcrumbs}
+  headings={headings}
+  tree={tree}
+  prevDoc={prevDoc}
+  nextDoc={nextDoc}
+>
+  <Content />
+</WikiLayout>

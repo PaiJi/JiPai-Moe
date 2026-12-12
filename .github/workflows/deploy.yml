@@ -10,6 +10,12 @@ on:
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+  # 博客仓库 PaiJi/blog 更新时通过 repository_dispatch 触发重建
+  repository_dispatch:
+    types: [update]
+  # 每天北京时间 04:00 自动重建，刷新上海气温季节、Bangumi 和 GitHub 瓷砖
+  schedule:
+    - cron: "0 20 * * *"
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
@@ -21,10 +27,22 @@ jobs:
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v6
+      - name: Remove local blog symlink
+        run: rm -rf src/content/blog
+      - name: Checkout blog content repo
+        uses: actions/checkout@v6
+        with:
+          repository: PaiJi/blog
+          ref: main
+          path: src/content/blog
+          token: ${{ secrets.PAT }}
       - uses: actions/setup-node@v6
         with:
           node-version-file: ".nvmrc"
       - name: Install dependencies & build
+        env:
+          GH_CONTRIB_TOKEN: ${{ secrets.GH_CONTRIB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           corepack enable
           yarn

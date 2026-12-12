@@ -1,0 +1,138 @@
+---
+import MeadowWildlife from "./MeadowWildlife.astro";
+
+// 沿导航上沿成簇生长，中央给小鸟留一段空地。
+const plants = [
+  [4, 32, "tulip"], [7, 16, "grass"], [14, 32, "daisy"], [18, 24, "bells"],
+  [23, 16, "sprout"], [33, 32, "pink"], [36, 16, "grass"], [42, 24, "daisy"],
+  [55, 16, "grass"], [59, 24, "pink"], [63, 32, "tulip"], [69, 16, "sprout"],
+  [76, 32, "bells"], [79, 16, "grass"], [88, 24, "daisy"], [94, 32, "pink"],
+] as const;
+const particles = [6, 13, 23, 38, 52, 63, 78, 91];
+---
+
+<div class="nav-meadow" aria-hidden="true">
+  {plants.map(([left, width, kind]) => (
+    <svg
+      class="meadow-plant" viewBox="0 0 16 16" shape-rendering="crispEdges"
+      style={`left:${left}%;width:${width}px`}
+    >
+      <path fill="var(--stem)" d="M0 16v-2h2v1h1v-3h1v2h2v1h4v-1h2v-3h1v3h2v1h1v1Z" />
+      {kind === "sprout" && <path fill="var(--stem)" d="M7 15v-5H4V9H2V6h3v1h2v2h2V7h2V6h3v3h-2v1H9v5Z" />}
+      {kind !== "grass" && kind !== "sprout" && <>
+        <path fill="var(--stem)" d="M7 16V7h1v6h1v-2h3v1h-1v1H9v1H8v2ZM7 13H5v-1H3v-2h2v1h2Z" />
+        {kind === "pink" && <g class="spring-bloom">
+          <path fill="#e886a1" d="M6 3h3v2h2v3H9v2H6V8H4V5h2Z" />
+          <path fill="#ffd0dd" d="M6 3h2v2h3v2H8v2H6V7H4V5h2Z" />
+          <path fill="#fff6bc" d="M7 5h2v2H7Z" />
+        </g>}
+        {kind === "tulip" && <g class="spring-bloom">
+          <path fill="#d95662" d="M4 2h2v2h1V3h1v1h1V2h2v5h-1v1H9v1H6V8H5V7H4Z" />
+          <path fill="#ff927c" d="M4 2h2v2h1v1h2V4h1v3H8v1H6V7H5V6H4Z" />
+          <path fill="#ffcc9e" d="M5 3h1v3H5Z" />
+        </g>}
+        {kind === "daisy" && <g class="wildflower">
+          <path fill="#bfb66b" d="M3 5h2V3h1V2h3v1h1v2h2v3h-2v2H9v1H6v-1H5V8H3Z" />
+          <path fill="#fffef2" d="M3 4h2V3h1V1h3v2h1v1h2v3h-2v1H9v2H6V8H5V7H3Z" />
+          <path fill="#efa931" d="M6 4h3v3H6Z" />
+          <path fill="#ffe059" d="M6 4h2v2H6Z" />
+        </g>}
+        {kind === "bells" && <g class="wildflower">
+          <path fill="var(--stem)" d="M7 8V2H5V1h3v4h3v2H8v1Z" />
+          <path fill="#686cc3" d="M3 2h4v3h1v2H2V5h1zm7 4h3v3h1v2H9V9h1Z" />
+          <path fill="#ada7fa" d="M3 2h3v3H5v1H3zm7 4h2v3h-2Z" />
+        </g>}
+        {(kind === "tulip" || kind === "pink") && <g class="summer-bloom">
+          <path fill="#ed922e" d="M5 1h5v2h2v5h-2v2H5V8H3V3h2Z" />
+          <path fill="#ffda54" d="M5 1h4v2h2v4H9v2H5V7H3V3h2Z" />
+          <path fill="#83512e" d="M6 4h3v3H6Z" />
+        </g>}
+        <g class="autumn-cap">
+          <path fill="#ffedd0" d="M6 10h4v5H6Z" />
+          <path fill="#b84630" d="M5 5h6v2h2v2h1v2H2V9h1V7h2Z" />
+          <path fill="#ee7041" d="M5 5h5v2h2v2H3V7h2Z" />
+          <path fill="#fff2ce" d="M6 6h2v2H6Zm4 2h1v1h-1Z" />
+        </g>
+      </>}
+    </svg>
+  ))}
+  <MeadowWildlife />
+  {particles.map((left, i) => (
+    <span class="meadow-particle" style={`left:${left}%;animation-delay:${-i * 1.7}s;animation-duration:${5 + i % 4}s`} />
+  ))}
+</div>
+
+<style>
+  .nav-meadow {
+    display: none;
+    position: absolute;
+    inset: auto 0 100%;
+    height: 48px;
+    overflow: hidden;
+    pointer-events: none;
+    --stem: #73ae70;
+    --petal: #f7a0b4;
+  }
+  :global(html:is([data-stream-season="spring"], [data-stream-season="summer"], [data-stream-season="autumn"])) .nav-meadow {
+    display: block;
+  }
+  .meadow-plant {
+    position: absolute;
+    bottom: 3px;
+    transform: translateX(-50%);
+  }
+  .meadow-plant g { display: none; }
+  :global(html:is([data-stream-season="spring"], [data-stream-season="summer"])) .wildflower,
+  :global(html[data-stream-season="spring"]) .spring-bloom,
+  :global(html[data-stream-season="summer"]) .summer-bloom,
+  :global(html[data-stream-season="autumn"]) .autumn-cap { display: inline; }
+  :global(html[data-stream-season="spring"]) .nav-meadow {
+    --stem: #88b957;
+  }
+  :global(html[data-stream-season="autumn"]) .nav-meadow { --stem: #bd853a; }
+  :global(html[data-stream-season="autumn"]) .meadow-particle,
+  :global(html[data-stream-season="autumn"]) .meadow-plant:nth-child(even),
+  :global(html[data-stream-season="autumn"]) .meadow-plant:nth-child(n + 12) { display: none; }
+  :global(html[data-stream-theme="sunset"]) .meadow-plant { filter: sepia(0.25); }
+  :global(html[data-stream-theme="night"]) .meadow-plant { filter: brightness(0.84); }
+  .meadow-particle {
+    position: absolute;
+    width: 6px;
+    height: 4px;
+    background: var(--petal);
+    animation: meadow-drift steps(18, end) infinite;
+  }
+  :global(html[data-stream-season="summer"]) .meadow-particle {
+    top: 48%;
+    width: 3px;
+    height: 3px;
+    background: #facc41;
+    animation-name: meadow-hover;
+  }
+  :global(html[data-stream-theme="night"][data-stream-season="summer"]) .meadow-particle {
+    background: #fffb97;
+    box-shadow: 0 0 5px 2px #facc4166;
+  }
+  @keyframes meadow-drift {
+    0% { transform: translate(-6px, -5px); opacity: 0; }
+    30% { opacity: 0.9; }
+    55% { transform: translate(9px, 23px) rotate(135deg); }
+    100% { transform: translate(2px, 46px) rotate(245deg); opacity: 0; }
+  }
+  @keyframes meadow-hover {
+    0%, 100% { opacity: 0.1; transform: translate(0, 6px); }
+    45% { opacity: 1; transform: translate(-9px, -10px); }
+    75% { opacity: 0.5; transform: translate(8px, -4px); }
+  }
+  @media (max-width: 1023px) {
+    .nav-meadow { height: 64px; }
+    .meadow-plant { max-width: 26px; bottom: 1px; }
+    .meadow-plant:nth-child(4n + 2) { max-width: 20px; }
+  }
+  @media (max-width: 480px) {
+    .meadow-plant:is(:nth-child(2), :nth-child(7), :nth-child(14)) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .meadow-particle { display: none; }
+  }
+</style>
