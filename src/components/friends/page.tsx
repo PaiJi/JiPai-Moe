@@ -12,7 +12,7 @@ export default function Friends() {
           这里是鸡排在现实/游戏中认识的朋友们。
         </p>
 
-        <ul className="grid xl:grid-cols-2 gap-4">
+        <ul className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {friends?.friends && FriendRender(friends?.friends)}
         </ul>
       </section>
@@ -23,7 +23,7 @@ export default function Friends() {
           这些是鸡排上网冲浪时觉得超👍的“网友”，虽然他们不认识我，我也偷偷把他们放进这个列表里，希望你也能喜欢。
         </p>
 
-        <ul className="grid xl:grid-cols-2 gap-4">
+        <ul className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {friends?.following && FriendRender(friends?.following)}
         </ul>
       </section>
@@ -45,7 +45,7 @@ function FriendRender(list: typeof friendsJson.friends) {
     <>
       {list.map((friend) => (
         <a
-          className="friend-item pixel-subcard p-3 flex items-center"
+          className="friend-item pixel-subcard p-3 flex items-center min-w-0"
           key={friend.name}
           target="_blank"
           rel="noreferrer"

@@ -60,6 +60,23 @@ const { className } = Astro.props;
     });
   }
 
-  document.addEventListener("astro:page-load", initMediumZoom);
+  function wrapProseTables() {
+    document
+      .querySelectorAll<HTMLTableElement>(".fd-prose table")
+      .forEach((table) => {
+        if (table.parentElement?.classList.contains("fd-table-wrap")) return;
+        const wrapper = document.createElement("div");
+        wrapper.className = "fd-table-wrap";
+        table.parentNode?.insertBefore(wrapper, table);
+        wrapper.appendChild(table);
+      });
+  }
+
+  function initProse() {
+    wrapProseTables();
+    initMediumZoom();
+  }
+
+  document.addEventListener("astro:page-load", initProse);
   document.addEventListener("astro:before-swap", teardownMediumZoom);
 </script>

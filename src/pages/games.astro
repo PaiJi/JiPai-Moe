@@ -1,155 +1,289 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import gamesJson from "@content/games.json";
+import {
+  fetchBangumiCollections,
+  type BangumiCollectionItem,
+} from "@utils/bangumi";
+import { extractCoverAccents } from "@utils/coverColor";
 
 interface GameEntry {
   name: string;
   appId?: number;
+  bgmId?: number;
   platform: string;
   genre: string;
   status: string;
   hours?: string;
+  rate?: number;
   cover?: string;
+  fallbackCover?: string;
   url?: string;
+  source?: "local" | "bangumi" | "merged";
+  isBangumiCover?: boolean;
 }
 
-let games: GameEntry[] = gamesJson as GameEntry[];
+function normalizeGameKey(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[™®©《》「」『』()（）[\]【】:：·\-—_!！?？,，.。、'"\s]/g, "");
+}
 
-// 若部署环境配置了 STEAM_API_KEY + STEAM_ID，则在构建期自动同步对应 Steam 游戏的真实累计时长
-const steamKey = import.meta.env.STEAM_API_KEY;
-const steamId = import.meta.env.STEAM_ID;
+const GENRE_RULES: { genre: string; patterns: RegExp[] }[] = [
+  {
+    genre: "射击战术",
+    patterns: [
+      /\b(fps|tps|stg|shooter|tactical)\b/i,
+      /射击|枪战|战术|潜行|军事|战争|大逃杀/,
+    ],
+  },
+  {
+    genre: "模拟经营",
+    patterns: [
+      /\b(sim|slg|tycoon|management|strategy|rts)\b/i,
+      /模拟|经营|建造|种田|策略|养成|牧场|农场|管理|城市/,
+    ],
+  },
+  {
+    genre: "沙盒生存",
+    patterns: [
+      /\b(sandbox|survival|roguelike|roguelite|craft)\b/i,
+      /沙盒|生存|肉鸽|探索建造/,
+    ],
+  },
+  {
+    genre: "剧情",
+    patterns: [
+      /\b(avg|adv|galgame|jrpg|crpg|rpg|vn)\b/i,
+      /视觉小说|文字冒险|互动电影|剧情|悬疑|推理|解谜|角色扮演|恋爱/,
+    ],
+  },
+  {
+    genre: "动作冒险",
+    patterns: [
+      /\b(act|arpg|action|adventure|metroidvania|souls)\b/i,
+      /动作|冒险|开放世界|平台跳跃|银河城|魂系|格斗|竞速|音游|节奏|独立游戏/,
+    ],
+  },
+];
 
-if (steamKey && steamId) {
-  try {
-    const res = await fetch(
-      `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(steamKey)}&steamid=${encodeURIComponent(steamId)}&include_appinfo=1&include_played_free_games=1`,
-      { signal: AbortSignal.timeout(5000) }
-    );
-    if (res.ok) {
-      const json = await res.json();
-      const owned = json?.response?.games as
-        | { appid: number; playtime_forever: number }[]
-        | undefined;
-      if (Array.isArray(owned)) {
-        const hoursMap = new Map<number, string>();
-        for (const item of owned) {
-          if (item.playtime_forever > 0) {
-            hoursMap.set(item.appid, (item.playtime_forever / 60).toFixed(1));
-          }
-        }
-        games = games.map((g) => ({
-          ...g,
-          hours: (g.appId && hoursMap.get(g.appId)) || g.hours,
-        }));
-      }
+function inferGameGenre(bgm: BangumiCollectionItem): string {
+  const haystack = [...bgm.tags, bgm.name, bgm.originalName].join(" ");
+  for (const rule of GENRE_RULES) {
+    if (rule.patterns.some((re) => re.test(haystack))) {
+      return rule.genre;
     }
-  } catch {
-    // keep static hours
   }
+  return "其他";
 }
 
-const enrichedGames = games.map((g) => ({
+let games: GameEntry[] = (gamesJson as GameEntry[]).map((g) => ({
   ...g,
-  heroCover:
-    g.cover ||
-    (g.appId
-      ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.appId}/library_hero.jpg`
-      : undefined),
+  source: "local",
+}));
+
+// 并行拉取 Steam 时长（若已配置密钥）与 Bangumi 游戏收藏（subjectType = 4）
+const steamKey = import.meta.env.STEAM_API_KEY || process.env.STEAM_API_KEY;
+const steamId = import.meta.env.STEAM_ID || process.env.STEAM_ID;
+const bangumiUserId =
+  import.meta.env.BANGUMI_USER_ID || process.env.BANGUMI_USER_ID || "338144";
+
+interface SteamOwnedEntry {
+  appid: number;
+  hours?: string;
+}
+
+const steamPromise =
+  steamKey && steamId
+    ? (async () => {
+        try {
+          const res = await fetch(
+            `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(steamKey)}&steamid=${encodeURIComponent(steamId)}&include_appinfo=1&include_played_free_games=1`,
+            { signal: AbortSignal.timeout(5000) }
+          );
+          if (!res.ok) return null;
+          const json = await res.json();
+          const owned = json?.response?.games as
+            | { appid: number; name?: string; playtime_forever: number }[]
+            | undefined;
+          if (!Array.isArray(owned)) return null;
+          const byAppId = new Map<number, SteamOwnedEntry>();
+          const byName = new Map<string, SteamOwnedEntry>();
+          for (const item of owned) {
+            const entry: SteamOwnedEntry = {
+              appid: item.appid,
+              hours:
+                item.playtime_forever > 0
+                  ? (item.playtime_forever / 60).toFixed(1)
+                  : undefined,
+            };
+            byAppId.set(item.appid, entry);
+            const nameKey = item.name ? normalizeGameKey(item.name) : "";
+            if (nameKey) byName.set(nameKey, entry);
+          }
+          return { byAppId, byName };
+        } catch {
+          return null;
+        }
+      })()
+    : Promise.resolve(null);
+
+const [steamData, bangumiGames] = await Promise.all([
+  steamPromise,
+  fetchBangumiCollections(bangumiUserId, 50, 4),
+]);
+
+if (steamData) {
+  games = games.map((g) => {
+    const matched =
+      (g.appId ? steamData.byAppId.get(g.appId) : undefined) ||
+      steamData.byName.get(normalizeGameKey(g.name));
+    return {
+      ...g,
+      appId: g.appId ?? matched?.appid,
+      hours: matched?.hours || g.hours,
+    };
+  });
+}
+
+// 将 Bangumi 游戏收藏聚合进本地列表：按 bgmId / 标准化名称 / 同一 Steam appId 自动去重合并
+if (bangumiGames.length > 0) {
+  const byBgmId = new Map<number, BangumiCollectionItem>();
+  const byName = new Map<string, BangumiCollectionItem>();
+  const byAppId = new Map<number, BangumiCollectionItem>();
+
+  for (const bgm of bangumiGames) {
+    byBgmId.set(bgm.id, bgm);
+    const keyCn = normalizeGameKey(bgm.name);
+    if (keyCn) byName.set(keyCn, bgm);
+    const keyOrig = normalizeGameKey(bgm.originalName);
+    if (keyOrig) byName.set(keyOrig, bgm);
+
+    const steamMatched =
+      steamData?.byName.get(keyOrig) || steamData?.byName.get(keyCn);
+    if (steamMatched?.appid && !byAppId.has(steamMatched.appid)) {
+      byAppId.set(steamMatched.appid, bgm);
+    }
+  }
+
+  const matchedBgmIds = new Set<number>();
+  const existingAppIds = new Set<number>();
+
+  games = games.map((g) => {
+    if (g.appId) existingAppIds.add(g.appId);
+    const matched =
+      (g.bgmId ? byBgmId.get(g.bgmId) : undefined) ||
+      (g.appId ? byAppId.get(g.appId) : undefined) ||
+      byName.get(normalizeGameKey(g.name));
+    if (!matched) return g;
+
+    matchedBgmIds.add(matched.id);
+    const useBgmCover = !g.cover && !g.appId && Boolean(matched.cover);
+    return {
+      ...g,
+      bgmId: matched.id,
+      status: matched.status === 3 ? "在玩" : g.status,
+      rate: matched.rate > 0 ? matched.rate : g.rate,
+      cover: g.cover || (g.appId ? undefined : matched.cover || undefined),
+      fallbackCover:
+        g.fallbackCover ||
+        (g.appId ? undefined : matched.fallbackCover),
+      url: g.url || (g.appId ? undefined : matched.url),
+      source: "merged",
+      isBangumiCover: useBgmCover,
+    };
+  });
+
+  const extraBangumiGames: GameEntry[] = bangumiGames
+    .filter((bgm) => !matchedBgmIds.has(bgm.id))
+    .reduce<GameEntry[]>((acc, bgm) => {
+      const steamMatched =
+        steamData?.byName.get(normalizeGameKey(bgm.originalName)) ||
+        steamData?.byName.get(normalizeGameKey(bgm.name));
+      if (steamMatched?.appid && existingAppIds.has(steamMatched.appid)) {
+        return acc;
+      }
+      if (steamMatched?.appid) {
+        existingAppIds.add(steamMatched.appid);
+      }
+      acc.push({
+        name: bgm.name,
+        appId: steamMatched?.appid,
+        bgmId: bgm.id,
+        platform: steamMatched ? "Steam" : "Bangumi",
+        genre: inferGameGenre(bgm),
+        status: bgm.displayStatusLabel,
+        hours: steamMatched?.hours,
+        rate: bgm.rate > 0 ? bgm.rate : undefined,
+        cover: steamMatched ? undefined : bgm.cover || undefined,
+        fallbackCover: steamMatched
+          ? undefined
+          : bgm.fallbackCover,
+        url: bgm.url,
+        source: "bangumi",
+        isBangumiCover: !steamMatched && Boolean(bgm.cover),
+      });
+      return acc;
+    }, []);
+
+  games = [...games, ...extraBangumiGames];
+}
+
+function parseHours(hours?: string): number {
+  if (!hours) return -1;
+  const parsed = Number.parseFloat(hours);
+  return Number.isFinite(parsed) ? parsed : -1;
+}
+
+// 按总游玩时间从高到低排序（无时长的条目排在后面，保持原有顺序）
+games.sort((a, b) => parseHours(b.hours) - parseHours(a.hours));
+
+const resolvedGames = games.map((g) => ({
+  ...g,
   resolvedCover:
     g.cover ||
     (g.appId
       ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.appId}/capsule_616x353.jpg`
       : undefined),
-  fallbackCover: g.appId
-    ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.appId}/header.jpg`
-    : undefined,
+  fallbackCover:
+    g.fallbackCover ||
+    (g.appId
+      ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.appId}/header.jpg`
+      : undefined),
   resolvedUrl:
     g.url ||
     (g.appId ? `https://store.steampowered.com/app/${g.appId}` : undefined),
 }));
 
-const playingGames = enrichedGames.filter((g) => g.status === "在玩");
-const genres = ["全部", ...new Set(enrichedGames.map((g) => g.genre))];
+const accentColors = await extractCoverAccents(
+  resolvedGames.map((g) => g.resolvedCover || g.fallbackCover)
+);
+
+const enrichedGames = resolvedGames.map((g, idx) => ({
+  ...g,
+  accentColor: accentColors[idx],
+}));
+
+const uniqueGenres = Array.from(new Set(enrichedGames.map((g) => g.genre)));
+const genres = [
+  "全部",
+  ...uniqueGenres.filter((g) => g !== "其他"),
+  ...(uniqueGenres.includes("其他") ? ["其他"] : []),
+];
+
+// SSR 阶段预先按 2 列「最短列优先」分配，桌面端首屏零抖动
+const ssrColumns: (typeof enrichedGames)[] = [[], []];
+const ssrHeights = [0, 0];
+enrichedGames.forEach((game) => {
+  const minCol = ssrHeights[1] < ssrHeights[0] ? 1 : 0;
+  ssrColumns[minCol].push(game);
+  ssrHeights[minCol] += (game.isBangumiCover ? 4 / 3 : 9 / 16) + 0.08;
+});
+const gameOrderMap = new Map(enrichedGames.map((g, i) => [g, i]));
 ---
 
 <Layout title="游戏库" description="鸡排的游戏收藏墙。" hideSidebar={true}>
-  {/* 顶部宽屏影院橱窗：近期在玩（全宽 1160px 巨幕主图 + 下方 2 列 16:9 大海报） */}
-  {
-    playingGames.length > 0 && (
-      <section class="night-surface pixel-card-titled mb-12 p-0">
-        <span class="pixel-sticky-title" data-pin="bars">
-          最近在玩
-        </span>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-0">
-          {playingGames.map((game, idx) => {
-            const Tag = game.resolvedUrl ? "a" : "div";
-            const isHero = idx === 0;
-            const imgSrc = isHero ? game.heroCover || game.resolvedCover : game.resolvedCover;
-            return (
-              <Tag
-                href={game.resolvedUrl}
-                target={game.resolvedUrl ? "_blank" : undefined}
-                rel={game.resolvedUrl ? "noreferrer" : undefined}
-                class:list={[
-                  "group relative block w-full overflow-hidden bg-slate-950",
-                  isHero
-                    ? "sm:col-span-2 aspect-[16/9] sm:aspect-[21/9]"
-                    : "aspect-[16/9]",
-                ]}
-              >
-                {imgSrc && (
-                  <img
-                    src={imgSrc}
-                    referrerpolicy="no-referrer"
-                    data-fallback={game.resolvedCover || game.fallbackCover}
-                    data-fallback2={game.fallbackCover}
-                    onerror="if(!this.dataset.step){this.dataset.step='1';if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback;return;}}if(this.dataset.step==='1'){this.dataset.step='2';if(this.dataset.fallback2&&this.src!==this.dataset.fallback2){this.src=this.dataset.fallback2;}}"
-                    alt={game.name}
-                    class="w-full h-full object-cover object-center block transition-transform duration-700 group-hover:scale-105"
-                  />
-                )}
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />
-                {game.hours && (
-                  <span
-                    class:list={[
-                      "absolute bg-slate-950/88 font-pixel font-bold text-white",
-                      isHero
-                        ? "top-4 right-4 px-3 py-1 text-xs sm:text-sm"
-                        : "top-3 right-3 px-2.5 py-0.5 text-[11px] sm:text-xs",
-                    ]}
-                  >
-                    {game.hours} HRS
-                  </span>
-                )}
-                <div
-                  class:list={[
-                    "absolute flex items-end",
-                    isHero
-                      ? "bottom-5 left-5 right-5"
-                      : "bottom-3.5 left-3.5 right-3.5",
-                  ]}
-                >
-                  <span
-                    class:list={[
-                      "inline-block bg-slate-950/88 border-l-[3px] border-sky-400 font-bold text-white truncate max-w-full",
-                      isHero
-                        ? "px-4 py-2 text-2xl sm:text-3xl tracking-tight"
-                        : "px-3.5 py-1.5 text-base sm:text-xl",
-                    ]}
-                  >
-                    {game.name}
-                  </span>
-                </div>
-              </Tag>
-            );
-          })}
-        </div>
-      </section>
-    )
-  }
-
-  {/* 主体：全宽 1160px 2 列 16:9 巨幕海报墙 */}
+  {/* 统一全宽 1160px 顶部高时长优先 2 列瀑布流巨幕海报墙 */}
   <section
     class="night-surface pixel-card-titled mb-12 p-0"
     data-games-root
@@ -207,85 +341,149 @@ const genres = ["全部", ...new Set(enrichedGames.map((g) => g.genre))];
       </div>
     </div>
 
-    {/* 全宽 2 列 16:9 无缝巨幕海报墙 */}
-    <ul class="grid grid-cols-1 md:grid-cols-2 gap-0">
+    {/* 顶部高时长优先 2 列瀑布流（手机 1 列 / 桌面 2 列，横竖封面自然混排） */}
+    <div
+      data-games-masonry
+      class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 p-4 sm:p-6 items-start"
+    >
       {
-        enrichedGames.map((game) => {
-          const Tag = game.resolvedUrl ? "a" : "div";
-          return (
-            <li data-game-item data-genre={game.genre}>
-              <Tag
-                href={game.resolvedUrl}
-                target={game.resolvedUrl ? "_blank" : undefined}
-                rel={game.resolvedUrl ? "noreferrer" : undefined}
-                class="group relative block w-full aspect-[16/9] overflow-hidden bg-slate-950"
-              >
-                {game.resolvedCover ? (
-                  <img
-                    src={game.resolvedCover}
-                    referrerpolicy="no-referrer"
-                    data-fallback={game.fallbackCover}
-                    onerror="if(!this.dataset.fb&&this.dataset.fallback){this.dataset.fb='1';this.src=this.dataset.fallback;}"
-                    alt={game.name}
-                    loading="lazy"
-                    class="w-full h-full object-cover object-center block transition-transform duration-700 group-hover:scale-105"
-                  />
-                ) : (
-                  <div
-                    class="w-full h-full flex items-center justify-center px-8 text-center"
-                    style="background: radial-gradient(circle at 30% 30%, #1e293b 0%, #090d16 75%);"
+        ssrColumns.map((colGames) => (
+          <div data-masonry-col class="flex flex-col gap-3 sm:gap-4 min-w-0">
+            {colGames.map((game) => {
+              const Tag = game.resolvedUrl ? "a" : "div";
+              const order = gameOrderMap.get(game) ?? 0;
+              const ratio = game.isBangumiCover ? "1.3333" : "0.5625";
+              return (
+                <article
+                  data-game-item
+                  data-genre={game.genre}
+                  data-order={order}
+                  data-ratio={ratio}
+                >
+                  <Tag
+                    href={game.resolvedUrl}
+                    target={game.resolvedUrl ? "_blank" : undefined}
+                    rel={game.resolvedUrl ? "noreferrer" : undefined}
+                    class:list={[
+                      "group relative block w-full overflow-hidden bg-slate-950",
+                      game.isBangumiCover ? "aspect-[3/4]" : "aspect-[16/9]",
+                    ]}
                   >
-                    <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                      {game.name}
-                    </h2>
-                  </div>
-                )}
+                    {game.resolvedCover ? (
+                      <img
+                        src={game.resolvedCover}
+                        referrerpolicy="no-referrer"
+                        data-fallback={game.fallbackCover}
+                        onerror="if(!this.dataset.fb&&this.dataset.fallback){this.dataset.fb='1';this.src=this.dataset.fallback;}"
+                        alt={game.name}
+                        loading="lazy"
+                        class="w-full h-full object-cover object-center block transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div
+                        class="w-full h-full flex items-center justify-center px-6 text-center"
+                        style="background: radial-gradient(circle at 30% 30%, #1e293b 0%, #090d16 75%);"
+                      >
+                        <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">
+                          {game.name}
+                        </h2>
+                      </div>
+                    )}
 
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent opacity-75 group-hover:opacity-100 transition-opacity" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent opacity-80 group-hover:opacity-100 transition-opacity pointer-events-none" />
 
-                {game.hours && (
-                  <span class="absolute top-3.5 right-3.5 bg-slate-950/88 px-2.5 py-0.5 text-[11px] sm:text-xs font-pixel font-bold text-white">
-                    {game.hours}h
-                  </span>
-                )}
+                    {(game.hours || game.rate) && (
+                      <span class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 bg-slate-950/88 px-3 py-1 text-xs sm:text-sm md:text-base font-pixel font-bold text-white">
+                        {game.hours ? `${game.hours}h` : `★ ${game.rate}`}
+                      </span>
+                    )}
 
-                {game.resolvedCover && (
-                  <div class="absolute bottom-3.5 left-3.5 right-3.5 flex items-end">
-                    <h2 class="inline-block bg-slate-950/88 border-l-[3px] border-sky-400 px-3.5 py-1.5 text-base sm:text-lg font-bold text-white truncate max-w-full">
-                      {game.name}
-                    </h2>
-                  </div>
-                )}
-              </Tag>
-            </li>
-          );
-        })
+                    {game.resolvedCover && (
+                      <div class="absolute bottom-3.5 left-3.5 right-3.5 sm:bottom-4 sm:left-4 sm:right-4 flex items-end">
+                        <h2
+                          class="inline-block bg-slate-950/88 border-l-4 px-4 py-1.5 sm:py-2 text-lg sm:text-xl md:text-2xl font-bold text-white truncate max-w-full"
+                          style={`border-left-color: ${game.accentColor};`}
+                        >
+                          {game.name}
+                        </h2>
+                      </div>
+                    )}
+                  </Tag>
+                </article>
+              );
+            })}
+          </div>
+        ))
       }
-    </ul>
+    </div>
   </section>
 </Layout>
 
 <script>
   function initGamesLibrary() {
     const root = document.querySelector<HTMLElement>("[data-games-root]");
-    if (!root) return;
+    const masonry = root?.querySelector<HTMLElement>("[data-games-masonry]");
+    if (!root || !masonry) return;
 
     const genreBtns = root.querySelectorAll<HTMLButtonElement>("[data-genre-btn]");
-    const items = root.querySelectorAll<HTMLElement>("[data-game-item]");
     const countEl = root.querySelector<HTMLElement>("[data-games-count]");
+    const allItems = Array.from(
+      masonry.querySelectorAll<HTMLElement>("[data-game-item]")
+    ).sort(
+      (a, b) => Number(a.dataset.order || 0) - Number(b.dataset.order || 0)
+    );
 
     let activeGenre = "全部";
+    let currentCols = 0;
 
-    function applyFilter() {
-      let visible = 0;
-      items.forEach((item) => {
+    function getTargetColCount(): number {
+      return window.innerWidth >= 768 ? 2 : 1;
+    }
+
+    function layoutMasonry(force = false) {
+      if (!masonry) return;
+      const colCount = getTargetColCount();
+      if (!force && colCount === currentCols) return;
+      currentCols = colCount;
+
+      const visibleItems: HTMLElement[] = [];
+      for (const item of allItems) {
         const show =
           activeGenre === "全部" || item.dataset.genre === activeGenre;
         item.toggleAttribute("hidden", !show);
-        if (show) visible += 1;
-      });
+        if (show) visibleItems.push(item);
+      }
 
-      if (countEl) countEl.textContent = String(visible);
+      if (countEl) countEl.textContent = String(visibleItems.length);
+
+      const cols: HTMLDivElement[] = [];
+      const heights: number[] = [];
+      for (let i = 0; i < colCount; i++) {
+        const col = document.createElement("div");
+        col.dataset.masonryCol = "";
+        col.className = "flex flex-col gap-3 sm:gap-4 min-w-0";
+        cols.push(col);
+        heights.push(0);
+      }
+
+      for (const item of visibleItems) {
+        let minCol = 0;
+        for (let c = 1; c < colCount; c++) {
+          if (heights[c] < heights[minCol]) minCol = c;
+        }
+        cols[minCol].appendChild(item);
+        const ratio = Number.parseFloat(item.dataset.ratio || "0.5625");
+        heights[minCol] += (Number.isFinite(ratio) ? ratio : 0.5625) + 0.08;
+      }
+
+      // 将隐藏项挂回第一列末尾（保留 DOM 节点供下次切换分类复用）
+      for (const item of allItems) {
+        if (item.hasAttribute("hidden")) {
+          cols[0].appendChild(item);
+        }
+      }
+
+      masonry.replaceChildren(...cols);
 
       genreBtns.forEach((btn) => {
         const isAct = btn.dataset.genre === activeGenre;
@@ -298,9 +496,29 @@ const genres = ["全部", ...new Set(enrichedGames.map((g) => g.genre))];
     genreBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         activeGenre = btn.dataset.genre || "全部";
-        applyFilter();
+        layoutMasonry(true);
       });
     });
+
+    let resizeTimer: number | undefined;
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => layoutMasonry(false), 120);
+    };
+    window.addEventListener("resize", onResize);
+
+    // 移动端首屏切换为 1 列，桌面端保持 SSR 2 列
+    if (getTargetColCount() !== 2) {
+      layoutMasonry(true);
+    } else {
+      currentCols = 2;
+    }
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => window.removeEventListener("resize", onResize),
+      { once: true }
+    );
   }
 
   document.addEventListener("astro:page-load", initGamesLibrary);

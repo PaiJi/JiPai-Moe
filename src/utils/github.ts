@@ -4,6 +4,15 @@ export interface ContributionDay {
   level: 0 | 1 | 2 | 3 | 4;
 }
 
+export interface GitHubActivityItem {
+  id: string;
+  tag: string;
+  repo: string;
+  detail: string;
+  url: string;
+  createdAt: string;
+}
+
 const LEVEL_MAP: Record<string, 0 | 1 | 2 | 3 | 4> = {
   NONE: 0,
   FIRST_QUARTILE: 1,
@@ -175,4 +184,137 @@ export async function fetchGitHubContributions(
   }
 
   return [];
+}
+
+interface RawGitHubEvent {
+  id: string;
+  type: string;
+  repo: { name: string };
+  created_at: string;
+  payload?: {
+    ref?: string;
+    ref_type?: string;
+    action?: string;
+    commits?: { message: string }[];
+    pull_request?: { title?: string };
+    issue?: { title?: string };
+    release?: { tag_name?: string };
+  };
+}
+
+function summarizeRawEvent(ev: RawGitHubEvent): GitHubActivityItem | null {
+  const shortRepo = ev.repo.name.replace(/^PaiJi\//, "");
+  const url = `https://github.com/${ev.repo.name}`;
+
+  switch (ev.type) {
+    case "PushEvent": {
+      const msg = ev.payload?.commits?.[0]?.message?.split("\n")[0];
+      return {
+        id: ev.id,
+        tag: "PUSH",
+        repo: shortRepo,
+        detail:
+          msg ||
+          `推送到 ${ev.payload?.ref?.replace("refs/heads/", "") || "main"}`,
+        url,
+        createdAt: ev.created_at,
+      };
+    }
+    case "CreateEvent":
+      return {
+        id: ev.id,
+        tag: "NEW",
+        repo: shortRepo,
+        detail: `创建了 ${ev.payload?.ref_type || "仓库"}${ev.payload?.ref ? ` ${ev.payload.ref}` : ""}`,
+        url,
+        createdAt: ev.created_at,
+      };
+    case "WatchEvent":
+      return {
+        id: ev.id,
+        tag: "STAR",
+        repo: ev.repo.name,
+        detail: "点亮了 Star",
+        url,
+        createdAt: ev.created_at,
+      };
+    case "ForkEvent":
+      return {
+        id: ev.id,
+        tag: "FORK",
+        repo: ev.repo.name,
+        detail: "Fork 了仓库",
+        url,
+        createdAt: ev.created_at,
+      };
+    case "PullRequestEvent":
+      return {
+        id: ev.id,
+        tag: "PR",
+        repo: shortRepo,
+        detail:
+          ev.payload?.pull_request?.title ||
+          `${ev.payload?.action || "updated"} PR`,
+        url,
+        createdAt: ev.created_at,
+      };
+    case "IssuesEvent":
+      return {
+        id: ev.id,
+        tag: "ISSUE",
+        repo: shortRepo,
+        detail:
+          ev.payload?.issue?.title ||
+          `${ev.payload?.action || "updated"} issue`,
+        url,
+        createdAt: ev.created_at,
+      };
+    case "ReleaseEvent":
+      return {
+        id: ev.id,
+        tag: "REL",
+        repo: shortRepo,
+        detail: `发布了 ${ev.payload?.release?.tag_name || "新版本"}`,
+        url,
+        createdAt: ev.created_at,
+      };
+    default:
+      return null;
+  }
+}
+
+/** 构建期拉取最近公开 GitHub 动态（带 GITHUB_TOKEN 避免匿名 IP 限流） */
+export async function fetchGitHubEvents(
+  username = "PaiJi",
+  limit = 3
+): Promise<GitHubActivityItem[]> {
+  const token =
+    import.meta.env.GH_CONTRIB_TOKEN ||
+    import.meta.env.GITHUB_TOKEN ||
+    process.env.GH_CONTRIB_TOKEN ||
+    process.env.GITHUB_TOKEN;
+
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "JiPai-Moe-Build",
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  try {
+    const res = await fetch(
+      `https://api.github.com/users/${encodeURIComponent(username)}/events/public?per_page=15`,
+      { headers, signal: AbortSignal.timeout(8000) }
+    );
+    if (!res.ok) return [];
+    const raw = (await res.json()) as RawGitHubEvent[];
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map(summarizeRawEvent)
+      .filter((item): item is GitHubActivityItem => item !== null)
+      .slice(0, limit);
+  } catch {
+    return [];
+  }
 }

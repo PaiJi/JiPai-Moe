@@ -7,7 +7,7 @@ import GitHubActivityCard from "./GitHubActivityCard";
 import BangumiGameCard from "./BangumiGameCard";
 import BangumiCard from "./BangumiCard";
 import { ContainerStyle } from "@utils/define";
-import type { ContributionDay } from "@utils/github";
+import type { ContributionDay, GitHubActivityItem } from "@utils/github";
 import type { BangumiCollectionItem } from "@utils/bangumi";
 import type { Mastodon } from "../../types/api";
 
@@ -44,11 +44,13 @@ export default function DynamicInfoCard({
   latestPost,
   playingGames = [],
   githubContributions = [],
+  githubEvents = [],
   bangumiItems = [],
 }: {
   latestPost?: LocalLatestPost;
   playingGames?: BangumiCollectionItem[];
   githubContributions?: ContributionDay[];
+  githubEvents?: GitHubActivityItem[];
   bangumiItems?: BangumiCollectionItem[];
 }) {
   const [mastodon, setMastodon] = useState<Mastodon | null>(null);
@@ -118,7 +120,10 @@ export default function DynamicInfoCard({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch mb-6">
         <section className="pixel-card-titled">
           <span className="pixel-sticky-title" data-pin="plus">最近在干</span>
-          <GitHubActivityCard contributions={githubContributions} />
+          <GitHubActivityCard
+            contributions={githubContributions}
+            initialEvents={githubEvents}
+          />
         </section>
 
         <section className="pixel-card-titled">

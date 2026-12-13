@@ -36,7 +36,8 @@
   },
   {
     "name": "WARDOGS",
-    "platform": "PC",
+    "appId": 1867240,
+    "platform": "Steam",
     "genre": "射击战术",
     "status": "关注/玩过"
   },
@@ -89,7 +90,8 @@
   },
   {
     "name": "死亡搁浅 2",
-    "platform": "PS5",
+    "appId": 3280350,
+    "platform": "Steam",
     "genre": "动作冒险",
     "status": "通关"
   },

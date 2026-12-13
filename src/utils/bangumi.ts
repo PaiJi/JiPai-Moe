@@ -21,6 +21,7 @@ export interface BangumiCollectionItem {
   comment: string;
   updatedAt: string;
   score?: number;
+  tags: string[];
 }
 
 const SUBJECT_TYPE_LABELS: Record<number, string> = {
@@ -66,12 +67,14 @@ interface RawBangumiCollection {
   comment?: string | null;
   ep_status?: number;
   updated_at?: string;
+  tags?: string[];
   subject?: {
     id: number;
     name?: string;
     name_cn?: string;
     eps?: number;
     score?: number;
+    tags?: { name?: string; count?: number }[];
     images?: {
       large?: string;
       common?: string;
@@ -115,6 +118,20 @@ function mapCollectionItem(
     subject.images?.common || subject.images?.medium || subject.images?.small
   );
 
+  const tagSet = new Set<string>();
+  if (Array.isArray(raw.tags)) {
+    for (const t of raw.tags) {
+      const cleaned = t?.trim();
+      if (cleaned) tagSet.add(cleaned);
+    }
+  }
+  if (Array.isArray(subject.tags)) {
+    for (const t of subject.tags) {
+      const cleaned = t?.name?.trim();
+      if (cleaned) tagSet.add(cleaned);
+    }
+  }
+
   return {
     id: raw.subject_id,
     name,
@@ -134,6 +151,7 @@ function mapCollectionItem(
     comment: raw.comment?.trim() || "",
     updatedAt: raw.updated_at || "",
     score: typeof subject.score === "number" ? subject.score : undefined,
+    tags: Array.from(tagSet),
   };
 }
 
