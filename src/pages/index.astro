@@ -8,7 +8,7 @@ import SimpleSwiper from "@components/Slider";
 import swiperImagesJson from "@content/swiperImages.json";
 import { QuickLinkSection } from "@components/home/QuickLink";
 import { getAllPost, getPostUrl } from "@utils/post";
-import { fetchGitHubContributions } from "@utils/github";
+import { fetchGitHubContributions, fetchGitHubEvents } from "@utils/github";
 import {
   fetchBangumiCollections,
   selectHomeBangumiGameItems,
@@ -16,9 +16,10 @@ import {
 } from "@utils/bangumi";
 
 const bangumiUserId = import.meta.env.BANGUMI_USER_ID || "338144";
-const [githubContributions, bangumiAll, bangumiGamesRaw, posts] =
+const [githubContributions, githubEvents, bangumiAll, bangumiGamesRaw, posts] =
   await Promise.all([
     fetchGitHubContributions("PaiJi", 140),
+    fetchGitHubEvents("PaiJi", 3),
     fetchBangumiCollections(bangumiUserId, 50),
     fetchBangumiCollections(bangumiUserId, 12, 4),
     getAllPost(),
@@ -53,6 +54,7 @@ const latestPost = firstPost
     latestPost={latestPost}
     playingGames={playingGames}
     githubContributions={githubContributions}
+    githubEvents={githubEvents}
     bangumiItems={bangumiItems}
     client:load
   />

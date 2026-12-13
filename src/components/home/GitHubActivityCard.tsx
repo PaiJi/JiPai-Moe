@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { ContainerStyle } from "@utils/define";
-import type { ContributionDay } from "@utils/github";
+import type { ContributionDay, GitHubActivityItem } from "@utils/github";
 
 interface GitHubEvent {
   id: string;
@@ -150,30 +150,53 @@ const LEVEL_VARS = [
 
 export default function GitHubActivityCard({
   contributions = [],
+  initialEvents = [],
 }: {
   contributions?: ContributionDay[];
+  initialEvents?: GitHubActivityItem[];
 }) {
   const [view, setView] = useState<"feed" | "tiles">("feed");
   const [hoveredDay, setHoveredDay] = useState<ContributionDay | null>(null);
 
-  const [events, setEvents] = useState<FormattedEvent[] | null>(null);
-  const [eventsLoading, setEventsLoading] = useState(true);
+  const initialFormatted: FormattedEvent[] = initialEvents.map((ev) => ({
+    id: ev.id,
+    tag: ev.tag,
+    repo: ev.repo,
+    detail: ev.detail,
+    url: ev.url,
+    timeAgo: formatRelativeTime(ev.createdAt),
+  }));
+
+  const [events, setEvents] = useState<FormattedEvent[] | null>(
+    initialFormatted.length > 0 ? initialFormatted : null
+  );
+  const [eventsLoading, setEventsLoading] = useState(
+    initialFormatted.length === 0
+  );
   const [eventsError, setEventsError] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 8000);
 
-    setEventsLoading(true);
-    setEventsError(false);
+    if (initialFormatted.length === 0) {
+      setEventsLoading(true);
+      setEventsError(false);
+    }
 
     fetchGitHubActivity(controller.signal)
       .then((data) => {
-        setEvents(data);
+        if (data.length > 0) {
+          setEvents(data);
+          setEventsError(false);
+        }
         setEventsLoading(false);
       })
       .catch(() => {
-        setEventsError(true);
+        // 如果已有构建期预拉取的数据，静默保留，不掉回错误兜底
+        if (initialFormatted.length === 0) {
+          setEventsError(true);
+        }
         setEventsLoading(false);
       })
       .finally(() => {
