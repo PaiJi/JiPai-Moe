@@ -85,9 +85,9 @@ export function mountHoliday(holiday: Holiday): (() => void) | undefined {
       fx.appendChild(dot);
       dot.animate(
         [
-          { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
-          { transform: `translate3d(${Math.round(dx * 0.75)}px, ${Math.round(dy * 0.75)}px, 0) scale(0.95)`, opacity: 0.95, offset: 0.7 },
-          { transform: `translate3d(${dx}px, ${dy}px, 0) scale(0.7)`, opacity: 0 },
+          { transform: "translate3d(0, 0, 0)", opacity: 1 },
+          { transform: `translate3d(${Math.round((dx * 0.75) / 2) * 2}px, ${Math.round((dy * 0.75) / 2) * 2}px, 0)`, opacity: 1, offset: 0.7 },
+          { transform: `translate3d(${Math.round(dx / 2) * 2}px, ${Math.round(dy / 2) * 2}px, 0)`, opacity: 0 },
         ],
         { duration: dur, easing: "steps(10, end)", fill: "forwards" }
       );
@@ -116,7 +116,7 @@ export function mountHoliday(holiday: Holiday): (() => void) | undefined {
       btn.title = "点击拆开空投礼物 🪂🎁";
       btn.setAttribute("aria-label", "拆开圣诞老人空投礼物");
       btn.innerHTML = `
-        <svg width="18" height="24" viewBox="0 0 12 16" shape-rendering="crispEdges" class="block">
+        <svg width="24" height="32" viewBox="0 0 12 16" shape-rendering="crispEdges" class="block">
           <g class="gift-chute">
             <path fill="#f8fafc" d="M2 1h8v1h1v2H1V2h1Z" />
             <path fill="#ef4444" d="M4 1h4v3H4Z" />
@@ -140,17 +140,17 @@ export function mountHoliday(holiday: Holiday): (() => void) | undefined {
       btn.addEventListener("click", openDrop, { signal: ac.signal });
       fx.appendChild(btn);
 
-      // 用 Web Animations API 直接传具体像素值，彻底兼容 Safari/Chrome，左右摇摆飘落
+      // 用 Web Animations API 直接传具体像素值，整格左右摆动飘落（无斜角旋转）
       btn.animate(
         [
-          { transform: "translate3d(-50%, 0px, 0) rotate(-8deg)", opacity: 0 },
-          { transform: `translate3d(-50%, ${Math.round(dropDist * 0.08)}px, 0) rotate(-4deg)`, opacity: 1, offset: 0.08 },
-          { transform: `translate3d(calc(-50% + 10px), ${Math.round(dropDist * 0.3)}px, 0) rotate(8deg)`, opacity: 1, offset: 0.3 },
-          { transform: `translate3d(calc(-50% - 10px), ${Math.round(dropDist * 0.56)}px, 0) rotate(-8deg)`, opacity: 1, offset: 0.56 },
-          { transform: `translate3d(calc(-50% + 7px), ${Math.round(dropDist * 0.82)}px, 0) rotate(5deg)`, opacity: 1, offset: 0.82 },
-          { transform: `translate3d(-50%, ${dropDist}px, 0) rotate(0deg)`, opacity: 1 },
+          { transform: "translate3d(-50%, 0px, 0)", opacity: 0 },
+          { transform: `translate3d(-50%, ${Math.round((dropDist * 0.08) / 2) * 2}px, 0)`, opacity: 1, offset: 0.08 },
+          { transform: `translate3d(calc(-50% + 10px), ${Math.round((dropDist * 0.3) / 2) * 2}px, 0)`, opacity: 1, offset: 0.3 },
+          { transform: `translate3d(calc(-50% - 10px), ${Math.round((dropDist * 0.56) / 2) * 2}px, 0)`, opacity: 1, offset: 0.56 },
+          { transform: `translate3d(calc(-50% + 6px), ${Math.round((dropDist * 0.82) / 2) * 2}px, 0)`, opacity: 1, offset: 0.82 },
+          { transform: `translate3d(-50%, ${Math.round(dropDist / 2) * 2}px, 0)`, opacity: 1 },
         ],
-        { duration: 4500, easing: "linear", fill: "forwards" }
+        { duration: 4500, easing: "steps(30, end)", fill: "forwards" }
       );
 
       // 落地后收起降落伞，停留几秒若没人点再悄悄消失

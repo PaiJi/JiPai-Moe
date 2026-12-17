@@ -1,27 +1,27 @@
 ---
 import Penguins from "./Penguins.astro";
 
-// 20 颗错峰飘落的雪花（大小软圆点 + 几颗晶莹小雪花，纯 CSS GPU 动画，0 JS）
+// 20 颗错峰飘落的雪花（统一 2px/4px 整数网格 + 10×10 2x 十字雪花，纯 CSS GPU 动画，0 JS）
 const SNOWFLAKES = [
-  { left: 3, size: 3, dur: 5.4, delay: -0.6, sway: 8, crystal: false },
+  { left: 3, size: 2, dur: 5.4, delay: -0.6, sway: 8, crystal: false },
   { left: 8, size: 2, dur: 6.8, delay: -3.1, sway: -6, crystal: false },
-  { left: 12, size: 5, dur: 6.2, delay: -1.4, sway: 9, crystal: true },
-  { left: 17, size: 3, dur: 5.1, delay: -4.2, sway: -7, crystal: false },
+  { left: 12, size: 4, dur: 6.2, delay: -1.4, sway: 8, crystal: true },
+  { left: 17, size: 2, dur: 5.1, delay: -4.2, sway: -6, crystal: false },
   { left: 22, size: 2, dur: 6.5, delay: -0.9, sway: 6, crystal: false },
   { left: 27, size: 4, dur: 5.8, delay: -2.6, sway: -8, crystal: false },
-  { left: 32, size: 5, dur: 7.0, delay: -4.8, sway: 7, crystal: true },
-  { left: 37, size: 2, dur: 5.3, delay: -1.9, sway: -5, crystal: false },
-  { left: 42, size: 3, dur: 6.1, delay: -3.4, sway: 8, crystal: false },
+  { left: 32, size: 4, dur: 7.0, delay: -4.8, sway: 6, crystal: true },
+  { left: 37, size: 2, dur: 5.3, delay: -1.9, sway: -6, crystal: false },
+  { left: 42, size: 2, dur: 6.1, delay: -3.4, sway: 8, crystal: false },
   { left: 47, size: 2, dur: 5.6, delay: -0.3, sway: -6, crystal: false },
-  { left: 52, size: 5, dur: 6.7, delay: -2.2, sway: 9, crystal: true },
-  { left: 57, size: 3, dur: 5.0, delay: -4.0, sway: -7, crystal: false },
+  { left: 52, size: 4, dur: 6.7, delay: -2.2, sway: 8, crystal: true },
+  { left: 57, size: 2, dur: 5.0, delay: -4.0, sway: -6, crystal: false },
   { left: 62, size: 2, dur: 6.4, delay: -1.2, sway: 6, crystal: false },
   { left: 67, size: 4, dur: 5.7, delay: -3.7, sway: -8, crystal: false },
-  { left: 72, size: 3, dur: 6.0, delay: -0.8, sway: 7, crystal: false },
-  { left: 77, size: 5, dur: 6.9, delay: -2.9, sway: -9, crystal: true },
+  { left: 72, size: 2, dur: 6.0, delay: -0.8, sway: 6, crystal: false },
+  { left: 77, size: 4, dur: 6.9, delay: -2.9, sway: -8, crystal: true },
   { left: 82, size: 2, dur: 5.2, delay: -4.4, sway: 6, crystal: false },
-  { left: 86, size: 3, dur: 6.3, delay: -1.7, sway: -7, crystal: false },
-  { left: 91, size: 2, dur: 5.5, delay: -3.0, sway: 5, crystal: false },
+  { left: 86, size: 2, dur: 6.3, delay: -1.7, sway: -6, crystal: false },
+  { left: 91, size: 2, dur: 5.5, delay: -3.0, sway: 6, crystal: false },
   { left: 95, size: 4, dur: 6.1, delay: -0.5, sway: -6, crystal: false },
 ];
 ---
@@ -55,29 +55,34 @@ const SNOWFLAKES = [
   }
 </div>
 
-{/* 导航栏顶缘：加厚纯像素风三层积雪枕 */}
+{/* 导航栏顶缘：加厚纯像素风三层积雪枕（2x 整数平铺，不拉伸变形） */}
 <svg
-  viewBox="0 0 160 12"
-  preserveAspectRatio="none"
   shape-rendering="crispEdges"
-  class="nav-snow-drift pointer-events-none absolute -top-[16px] left-0 right-0 w-full h-[18px] select-none z-10 block"
+  class="nav-snow-drift pointer-events-none absolute -top-[20px] left-0 right-0 w-full h-[24px] select-none z-10 block"
   aria-hidden="true"
 >
-  {/* 冰蓝雪顶高光描边 */}
-  <path
-    fill="var(--nav-snow-top, #bae6fd)"
-    d="M1 12V8H5V6H12V4H24V5H32V7H40V5H48V3H62V5H70V7H78V5H86V3H98V5H106V7H114V5H122V3H136V5H146V7H154V9H159V12Z"
-  />
-  {/* 淡蓝雪影过渡层 */}
-  <path
-    fill="var(--nav-snow-mid, #e0f2fe)"
-    d="M2 12V9H6V7H13V5H23V6H33V8H41V6H49V4H61V6H71V8H79V6H87V4H97V6H107V8H115V6H123V4H135V6H145V8H155V10H158V12Z"
-  />
-  {/* 纯白蓬松厚积雪主体 */}
-  <path
-    fill="var(--nav-snow-bot, #ffffff)"
-    d="M3 12V10H7V8H14V6H22V7H34V9H42V7H50V5H60V7H72V9H80V7H88V5H96V7H108V9H116V7H124V5H134V7H144V9H154V11H157V12Z"
-  />
+  <defs>
+    <pattern id="nav-snow-drift-tile" width="320" height="24" patternUnits="userSpaceOnUse">
+      <g transform="scale(2)">
+        {/* 冰蓝雪顶高光描边 */}
+        <path
+          fill="var(--nav-snow-top, #bae6fd)"
+          d="M0 12V8H5V6H12V4H24V5H32V7H40V5H48V3H62V5H70V7H78V5H86V3H98V5H106V7H114V5H122V3H136V5H146V7H154V8H160V12Z"
+        />
+        {/* 淡蓝雪影过渡层 */}
+        <path
+          fill="var(--nav-snow-mid, #e0f2fe)"
+          d="M0 12V9H6V7H13V5H23V6H33V8H41V6H49V4H61V6H71V8H79V6H87V4H97V6H107V8H115V6H123V4H135V6H145V8H155V9H160V12Z"
+        />
+        {/* 纯白蓬松厚积雪主体 */}
+        <path
+          fill="var(--nav-snow-bot, #ffffff)"
+          d="M0 12V10H7V8H14V6H22V7H34V9H42V7H50V5H60V7H72V9H80V7H88V5H96V7H108V9H116V7H124V5H134V7H144V9H154V10H160V12Z"
+        />
+      </g>
+    </pattern>
+  </defs>
+  <rect width="100%" height="24" fill="url(#nav-snow-drift-tile)" />
 </svg>
 
 {/* 导航栏雪地，滚动两颗雪球相碰即可堆成雪人。 */}
@@ -115,14 +120,14 @@ const SNOWFLAKES = [
         <span data-body>
           <svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
             <path fill="#78350f" d="M-2 2h1v1h2v1h1v1H0V4h-2zM14 2h-1v1h-2v1h-1v1h2V4h2z" />
-            <path fill="#334155" d="M5 4h1.5v1.5H5zM5 7h1.5v1.5H5z" />
+            <path fill="#334155" d="M5 4h2v2H5zM5 7h2v2H5z" />
           </svg>
         </span>
         <span data-head>
           <svg data-face viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">
-            <path fill="#1e293b" d="M2 -3h6v3h2v1H0V0h2zM2.5 3h1.5v1.5H2.5zM6 3h1.5v1.5H6z" />
+            <path fill="#1e293b" d="M2 -3h6v3h2v1H0V0h2zM2 3h2v2H2zM6 3h2v2H6z" />
             <path fill="#f97316" d="M5 5h4v1H5z" />
-            <path fill="var(--scarf)" d="M2 -1h6v1H2zM0 8.5h10v1.5H8v3H6.5v-3H0z" />
+            <path fill="var(--scarf)" d="M2 -1h6v1H2zM0 8h10v2H8v3H6v-3H0z" />
           </svg>
         </span>
       </button>
@@ -187,7 +192,7 @@ const SNOWFLAKES = [
   }
   html[data-stream-theme="sunset"] .nav-snowflake-dot {
     background-color: #fdba74;
-    box-shadow: 0 0 4px rgba(253, 186, 116, 0.65);
+    box-shadow: 0 0 0 1px #ffedd5;
   }
   html[data-stream-theme="sunset"] .nav-snowflake-crystal {
     color: #fb923c;
@@ -204,7 +209,7 @@ const SNOWFLAKES = [
   }
   html[data-stream-theme="night"] .nav-snowflake-dot {
     background-color: #e0f2fe;
-    box-shadow: 0 0 5px rgba(186, 230, 253, 0.8);
+    box-shadow: 0 0 0 1px #bae6fd;
   }
   html[data-stream-theme="night"] .nav-snowflake-crystal {
     color: #e0f2fe;
@@ -257,7 +262,7 @@ const SNOWFLAKES = [
 
   @media (hover: hover) and (pointer: fine) {
     .nav-snowball:hover {
-      filter: drop-shadow(0 0 4px rgba(147, 197, 253, 0.95));
+      filter: drop-shadow(0 -1px 0 #93c5fd) drop-shadow(0 1px 0 #93c5fd) drop-shadow(-1px 0 0 #93c5fd) drop-shadow(1px 0 0 #93c5fd);
     }
   }
 
@@ -330,22 +335,19 @@ const SNOWFLAKES = [
   @keyframes snowman-debris-fall {
     0% {
       opacity: 1;
-      transform: translate3d(0, 0, 0) rotate(0deg);
+      transform: translate3d(0, 0, 0);
     }
     28% {
       opacity: 1;
-      transform: translate3d(calc(var(--dx, 0px) * 0.45), var(--peak-y, -14px), 0)
-        rotate(calc(var(--rot, 90deg) * 0.45));
+      transform: translate3d(calc(var(--dx, 0px) * 0.45), var(--peak-y, -14px), 0);
     }
     75% {
-      opacity: 0.95;
-      transform: translate3d(var(--dx, 0px), var(--end-y, 18px), 0)
-        rotate(var(--rot, 90deg));
+      opacity: 1;
+      transform: translate3d(var(--dx, 0px), var(--end-y, 18px), 0);
     }
     100% {
       opacity: 0;
-      transform: translate3d(calc(var(--dx, 0px) * 1.08), calc(var(--end-y, 18px) + 6px), 0)
-        rotate(calc(var(--rot, 90deg) * 1.15));
+      transform: translate3d(calc(var(--dx, 0px) * 1.08), calc(var(--end-y, 18px) + 6px), 0);
     }
   }
 
@@ -353,7 +355,7 @@ const SNOWFLAKES = [
     position: absolute;
     pointer-events: none;
     z-index: 25;
-    animation: snowman-debris-fall var(--dur, 0.65s) cubic-bezier(0.25, 0.1, 0.55, 1) forwards;
+    animation: snowman-debris-fall var(--dur, 0.65s) steps(8, end) forwards;
     will-change: transform, opacity;
   }
 

@@ -1,21 +1,21 @@
 ---
 import MeadowWildlife from "./MeadowWildlife.astro";
 
-// 沿导航上沿成簇生长，中央给小鸟留一段空地。
+// 沿导航上沿成簇生长，中央给小鸟留一段空地。统一 2x（32px）像素倍率，用纵向沉降量制造高低错落。
 const plants = [
-  [4, 32, "tulip"], [7, 16, "grass"], [14, 32, "daisy"], [18, 24, "bells"],
-  [23, 16, "sprout"], [33, 32, "pink"], [36, 16, "grass"], [42, 24, "daisy"],
-  [55, 16, "grass"], [59, 24, "pink"], [63, 32, "tulip"], [69, 16, "sprout"],
-  [76, 32, "bells"], [79, 16, "grass"], [88, 24, "daisy"], [94, 32, "pink"],
+  [4, 0, "tulip"], [7, 0, "grass"], [14, 0, "daisy"], [18, 4, "bells"],
+  [23, 0, "sprout"], [33, 0, "pink"], [36, 0, "grass"], [42, 4, "daisy"],
+  [55, 0, "grass"], [59, 4, "pink"], [63, 0, "tulip"], [69, 0, "sprout"],
+  [76, 0, "bells"], [79, 0, "grass"], [88, 4, "daisy"], [94, 0, "pink"],
 ] as const;
 const particles = [6, 13, 23, 38, 52, 63, 78, 91];
 ---
 
 <div class="nav-meadow" aria-hidden="true">
-  {plants.map(([left, width, kind]) => (
+  {plants.map(([left, sink, kind]) => (
     <svg
       class="meadow-plant" viewBox="0 0 16 16" shape-rendering="crispEdges"
-      style={`left:${left}%;width:${width}px`}
+      style={`left:${left}%;bottom:${2 - sink}px`}
     >
       <path fill="var(--stem)" d="M0 16v-2h2v1h1v-3h1v2h2v1h4v-1h2v-3h1v3h2v1h1v1Z" />
       {kind === "sprout" && <path fill="var(--stem)" d="M7 15v-5H4V9H2V6h3v1h2v2h2V7h2V6h3v3h-2v1H9v5Z" />}
@@ -78,7 +78,9 @@ const particles = [6, 13, 23, 38, 52, 63, 78, 91];
   }
   .meadow-plant {
     position: absolute;
-    bottom: 3px;
+    width: 32px;
+    height: 32px;
+    bottom: 2px;
     transform: translateX(-50%);
   }
   .meadow-plant g { display: none; }
@@ -93,8 +95,8 @@ const particles = [6, 13, 23, 38, 52, 63, 78, 91];
   :global(html[data-stream-season="autumn"]) .meadow-particle,
   :global(html[data-stream-season="autumn"]) .meadow-plant:nth-child(even),
   :global(html[data-stream-season="autumn"]) .meadow-plant:nth-child(n + 12) { display: none; }
-  :global(html[data-stream-theme="sunset"]) .meadow-plant { filter: sepia(0.25); }
-  :global(html[data-stream-theme="night"]) .meadow-plant { filter: brightness(0.84); }
+  :global(html[data-stream-theme="sunset"]) .nav-meadow { --stem: #8a9e59; }
+  :global(html[data-stream-theme="night"]) .nav-meadow { --stem: #456e56; }
   .meadow-particle {
     position: absolute;
     width: 6px;
@@ -104,30 +106,28 @@ const particles = [6, 13, 23, 38, 52, 63, 78, 91];
   }
   :global(html[data-stream-season="summer"]) .meadow-particle {
     top: 48%;
-    width: 3px;
-    height: 3px;
+    width: 4px;
+    height: 4px;
     background: #facc41;
     animation-name: meadow-hover;
   }
   :global(html[data-stream-theme="night"][data-stream-season="summer"]) .meadow-particle {
     background: #fffb97;
-    box-shadow: 0 0 5px 2px #facc4166;
+    box-shadow: 0 0 0 2px #facc41;
   }
   @keyframes meadow-drift {
-    0% { transform: translate(-6px, -5px); opacity: 0; }
-    30% { opacity: 0.9; }
-    55% { transform: translate(9px, 23px) rotate(135deg); }
-    100% { transform: translate(2px, 46px) rotate(245deg); opacity: 0; }
+    0% { transform: translate(-6px, -6px); opacity: 0; }
+    30% { opacity: 1; }
+    55% { transform: translate(10px, 22px) scaleX(-1); }
+    100% { transform: translate(2px, 46px); opacity: 0; }
   }
   @keyframes meadow-hover {
-    0%, 100% { opacity: 0.1; transform: translate(0, 6px); }
-    45% { opacity: 1; transform: translate(-9px, -10px); }
-    75% { opacity: 0.5; transform: translate(8px, -4px); }
+    0%, 100% { opacity: 0; transform: translate(0, 6px); }
+    45% { opacity: 1; transform: translate(-10px, -10px); }
+    75% { opacity: 1; transform: translate(8px, -4px); }
   }
   @media (max-width: 1023px) {
     .nav-meadow { height: 64px; }
-    .meadow-plant { max-width: 26px; bottom: 1px; }
-    .meadow-plant:nth-child(4n + 2) { max-width: 20px; }
   }
   @media (max-width: 480px) {
     .meadow-plant:is(:nth-child(2), :nth-child(7), :nth-child(14)) { display: none; }

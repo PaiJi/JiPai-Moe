@@ -85,11 +85,16 @@ export function mountAutumn(root: HTMLElement, openGrove: (animate: boolean) => 
       }
     }
     const facing = carrying && pickupTime <= 0 ? -1 : 1;
-    squirrel.style.transform = `translate(${Math.round(position - size / 2)}px, ${-Math.round(hop)}px) scaleX(${facing}) scale(${1 + stores * 0.025})`;
+    const sx = Math.round((position - size / 2) / 2) * 2;
+    const sy = -Math.round(hop / 2) * 2;
+    squirrel.style.transform = `translate(${sx}px, ${sy}px) scaleX(${facing})`;
   }
 
   function paintCone(c: Cone) {
-    c.el.style.transform = `translate(${Math.round(c.x) - 6}px, ${-Math.round(c.y)}px) rotate(${c.angle}deg)`;
+    const cx = Math.round(c.x / 2) * 2 - 6;
+    const cy = -Math.round(c.y / 2) * 2;
+    const snapAngle = Math.round(c.angle / 90) * 90;
+    c.el.style.transform = `translate(${cx}px, ${cy}px) rotate(${snapAngle}deg)`;
   }
 
   function step(now: number) {
@@ -105,7 +110,7 @@ export function mountAutumn(root: HTMLElement, openGrove: (animate: boolean) => 
       if (reduce.matches || (Math.abs(pine.angle) < 0.1 && Math.abs(pine.spin) < 1)) {
         pine.angle = pine.spin = 0;
       } else moving = true;
-      pine.crown.style.transform = `rotate(${pine.angle}deg)`;
+      pine.crown.style.transform = `translateX(${Math.round(pine.angle / 2) * 2}px)`;
     }
     for (const c of cones) {
       if (!c.y && !c.vx) continue;

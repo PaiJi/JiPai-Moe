@@ -28,11 +28,16 @@ const routes = [
     <path fill="#508ab6" d="M3 7h2V6h3V4h1V3h4v1h-2v2H9v3H5V8H3Z" />
     <path fill="#ffc66a" d="M8 7h5v2h-1v1H7V9H6V8h2Z" />
     <path fill="#fff6df" d="M10 5h3v2h-3zm-1 4h3v1H9Z" />
-    <path class="eye" fill="#212d41" d="M12 4h1v2h-1Z" />
+    <path class="eye-open" fill="#212d41" d="M12 4h1v2h-1Z" />
+    <path class="eye-closed" fill="#212d41" d="M11 5h3v1h-3Z" />
     <path fill="#da8136" d="M14 5h2v1h-2Z" />
     <g class="bird-wing">
       <path fill="#315372" d="M3 7h2V6h4v2H8v1H4V8H3Z" />
       <path fill="#86bdd8" d="M5 6h3v1H5Z" />
+    </g>
+    <g class="bird-wing-up">
+      <path fill="#315372" d="M4 3h3v1h2v2H5V5H4Z" />
+      <path fill="#86bdd8" d="M5 4h3v1H5Z" />
     </g>
   </svg>
 </div>
@@ -46,64 +51,66 @@ const routes = [
     inset: 0;
   }
   .bee, .bird { position: absolute; }
-  .bee { width: 15px; bottom: 29px; left: var(--from); margin-left: -8px; }
-  .bird { width: 32px; bottom: 3px; left: 49%; margin-left: -16px; }
-  :global(html[data-stream-theme="sunset"]) .wildlife { filter: sepia(0.25); }
+  .bee { width: 20px; height: 16px; bottom: 28px; left: var(--from); margin-left: -10px; }
+  .bird { width: 32px; height: 26px; bottom: 2px; left: 49%; margin-left: -16px; }
+  .eye-closed, .bird-wing-up { display: none; }
   :global(html[data-stream-theme="night"]) .bee { display: none; }
-  :global(html[data-stream-theme="night"]) .bird { filter: brightness(0.78); }
-  :global(html[data-stream-theme="night"]) .eye {
-    transform-origin: 13px 6px;
-    transform: scale(2, 0.5);
-  }
+  :global(html[data-stream-theme="night"]) .eye-open { display: none; }
+  :global(html[data-stream-theme="night"]) .eye-closed { display: inline; }
 
   @media (prefers-reduced-motion: no-preference) {
     :global(html:not([data-stream-theme="night"])) .bee {
       animation-name: forage;
-      animation-timing-function: ease-in-out;
+      animation-timing-function: steps(40, end);
       animation-iteration-count: infinite;
     }
     .wings {
-      transform-origin: 50% 45%;
-      animation: flutter 140ms steps(2) infinite alternate;
+      animation: flutter 140ms steps(1) infinite alternate;
     }
     :global(html:not([data-stream-theme="night"])) .bird {
-      animation: visit 24s linear infinite;
+      animation: visit 24s steps(48, end) infinite;
     }
     :global(html:not([data-stream-theme="night"])) .bird-wing {
-      transform-origin: 56% 54%;
-      animation: flap 24s steps(1) infinite;
+      animation: flap-down 24s steps(1) infinite;
+    }
+    :global(html:not([data-stream-theme="night"])) .bird-wing-up {
+      display: inline;
+      animation: flap-up 24s steps(1) infinite;
     }
   }
   @keyframes forage {
     0%, 12%, 100% { transform: translate(0, 0); }
-    18% { transform: translate(1cqw, -5px); }
+    18% { transform: translate(1cqw, -6px); }
     26% { transform: translate(calc(var(--trip) * 0.36), -2px); }
     34% { transform: translate(calc(var(--trip) * 0.78), -6px); }
-    43%, 55% { transform: translate(var(--trip), 1px); }
-    56% { transform: translate(var(--trip), 1px) scaleX(-1); }
+    43%, 55% { transform: translate(var(--trip), 2px); }
+    56% { transform: translate(var(--trip), 2px) scaleX(-1); }
     65% { transform: translate(calc(var(--trip) * 0.84), -6px) scaleX(-1); }
-    77% { transform: translate(calc(var(--trip) * 0.4), -3px) scaleX(-1); }
+    77% { transform: translate(calc(var(--trip) * 0.4), -4px) scaleX(-1); }
     86% { transform: translate(2cqw, -6px) scaleX(-1); }
     96%, 99% { transform: translate(0, 0) scaleX(-1); }
   }
-  @keyframes flutter { to { transform: scaleY(0.3); } }
+  @keyframes flutter { to { transform: translateY(1px); } }
   @keyframes visit {
     0%, 25%, 100% { transform: translate(0, 0); }
     25.5% { transform: translate(1cqw, -6px); }
     26%, 55% { transform: translate(2cqw, 0); opacity: 1; }
     56% { transform: translate(6cqw, -10px); opacity: 1; }
-    57% { transform: translate(11cqw, -19px); opacity: 0; }
-    78% { transform: translate(-9cqw, -19px); opacity: 0; }
+    57% { transform: translate(11cqw, -20px); opacity: 0; }
+    78% { transform: translate(-9cqw, -20px); opacity: 0; }
     79% { transform: translate(-4cqw, -10px); opacity: 1; }
     80% { transform: translate(0, 0); }
   }
-  @keyframes flap {
-    0%, 55.5%, 56.5%, 57.5%, 77%, 78%, 79%, 80% { transform: none; }
-    55%, 56%, 57%, 77.5%, 78.5%, 79.5% { transform: rotate(60deg); }
+  @keyframes flap-down {
+    0%, 55.5%, 56.5%, 57.5%, 77%, 78%, 79%, 80% { opacity: 1; }
+    55%, 56%, 57%, 77.5%, 78.5%, 79.5% { opacity: 0; }
+  }
+  @keyframes flap-up {
+    0%, 55.5%, 56.5%, 57.5%, 77%, 78%, 79%, 80% { opacity: 0; }
+    55%, 56%, 57%, 77.5%, 78.5%, 79.5% { opacity: 1; }
   }
   :global(html[data-stream-season="summer"][data-stream-theme="night"]) .bird { display: none; }
   @media (max-width: 1023px) {
-    .bird { width: 26px; margin-left: -13px; bottom: 1px; }
     .bee { bottom: 24px; }
   }
 </style>

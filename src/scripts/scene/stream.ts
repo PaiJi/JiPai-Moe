@@ -434,8 +434,8 @@ export function createStream(scene: Scene) {
       const rx = Math.round(r.x) - stripLeft;
       const ry = Math.round(r.y);
       const rad = Math.round(2 + age * 9);
-      const alpha = (1 - age) * 0.9;
-      animCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+      // 离散两段实色涟漪，无半透明渐变
+      animCtx.fillStyle = age < 0.55 ? p.sparkle : p.waterShallow;
       animCtx.fillRect(rx - rad, ry, 2, 1);
       animCtx.fillRect(rx + rad - 1, ry, 2, 1);
       const span = Math.max(2, Math.round(rad * 1.1));
@@ -459,10 +459,17 @@ export function createStream(scene: Scene) {
               Math.cos(time * 1.3 + ff.phase) * 2
           ) - stripLeft;
         if (fx < 2 || fx > stripW - 2 || fy < 2 || fy > pxH - 2) continue;
-        animCtx.fillStyle = `rgba(254, 240, 138, ${glow * 0.35})`;
-        animCtx.fillRect(fx - 1, fy - 1, 3, 3);
-        animCtx.fillStyle = `rgba(254, 249, 195, ${glow})`;
-        animCtx.fillRect(fx, fy, 1, 1);
+        // 离散实色萤火虫闪烁：亮态 3×3 像素十字光晕 + 亮芯，弱态 1×1 像素点
+        if (glow > 0.65) {
+          animCtx.fillStyle = "#fde047";
+          animCtx.fillRect(fx - 1, fy, 3, 1);
+          animCtx.fillRect(fx, fy - 1, 1, 3);
+          animCtx.fillStyle = "#fef9c3";
+          animCtx.fillRect(fx, fy, 1, 1);
+        } else {
+          animCtx.fillStyle = "#fde047";
+          animCtx.fillRect(fx, fy, 1, 1);
+        }
       }
     }
 
