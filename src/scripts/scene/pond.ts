@@ -22,14 +22,13 @@ export function createPond(center: (ny: number) => number, half: (ny: number) =>
       ctx.fillRect(Math.round(x) - left, Math.round(y), w, h);
     }
     function ring(x: number, y: number, age: number) {
-      if (age < 0 || age > 0.8 || reduce) return;
+      if (age < 0 || age > 0.75 || reduce) return;
       const r = 1 + age * 6;
-      ctx.globalAlpha = 0.8 - age;
-      rect(p.petal, x - r, y, 2, 1);
-      rect(p.petal, x + r, y, 2, 1);
-      rect(p.petal, x - 1, y + r / 2, 4, 1);
-      rect(p.petal, x - 1, y - r / 2, 4, 1);
-      ctx.globalAlpha = 1;
+      const color = age < 0.45 ? p.petal : p.light;
+      rect(color, x - r, y, 2, 1);
+      rect(color, x + r, y, 2, 1);
+      rect(color, x - 1, y + r / 2, 4, 1);
+      rect(color, x - 1, y - r / 2, 4, 1);
     }
     pads.forEach((ny, i) => {
       const x = Math.round(center(ny) + (i % 2 ? 1 : -1) * (half(ny) - 6));

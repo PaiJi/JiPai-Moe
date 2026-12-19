@@ -39,7 +39,7 @@ const branches = [[33, 25], [11, 38], [20, 15], [39, 39]];
     ))}
   </template>
   {[5, 8, 18, 26, 38, 44, 46, 55, 64, 70, 76, 90, 11, 43, 63, 82].map((left, i) => (
-    <svg class="dry-leaf" viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" style={`left:${left}%;color:${leaves[i % leaves.length]};width:${10 + i % 3 * 2}px;animation-delay:${-i * 2.5}s`}>
+    <svg class="dry-leaf" viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true" style={`left:${left}%;color:${leaves[i % leaves.length]};width:18px;animation-delay:${-i * 2.5}s`}>
       <path fill="currentColor" d={i % 2 ? "M0 5h1V3h2V2h2V1h4v3H8v2H6v1H1V6H0Z" : "M0 3h2V2h1v1h1V0h1v2h1v1h1V2h2v2H8v1H7v1H3v1H2V5H1Z"} />
       <path fill="#8b4427" d="M0 7h2V6h2V5h2v1H4v1H2v1H0Z" />
     </svg>
@@ -72,28 +72,25 @@ const branches = [[33, 25], [11, 38], [20, 15], [39, 39]];
   .squirrel:focus-visible { outline: 2px dashed var(--ui-border); outline-offset: -2px; }
   .squirrel::before { content: ""; position: absolute; inset: -12px -4px 0; }
   .squirrel > svg:first-child { width: 100%; pointer-events: none; }
-  .pinecone { position: absolute; width: 12px; pointer-events: none; }
+  .pinecone { position: absolute; width: 14px; pointer-events: none; }
   :global(.pine) .pinecone { left: var(--x); top: var(--y); transform: translate(-50%, -50%); }
   .leaf-bed > .pinecone { left: 0; z-index: 1; }
-  .squirrel .pinecone { left: 3px; bottom: 0; transform: rotate(25deg); }
-  .dry-leaf { bottom: 0; transform: rotate(20deg); }
-  .dry-leaf:nth-child(odd) { transform: rotate(-35deg); }
-  :global(html[data-stream-theme="night"]) .leaf-bed { filter: brightness(0.82) saturate(0.85); }
+  .squirrel .pinecone { left: 2px; bottom: 0; }
+  .dry-leaf { bottom: 0; }
+  .dry-leaf:nth-child(odd) { transform: scaleX(-1); }
   @media (max-width: 1023px) {
-    .stump { width: 36px; }
     .pantry { right: 8px; }
-    .squirrel { width: 38px; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .tail { transform-origin: 60% 80%; animation: flick 4.5s steps(4) infinite; }
-    .dry-leaf:nth-last-child(-n + 4) { animation: drift 10s linear infinite; }
+    .tail { animation: flick 4.5s steps(1) infinite; }
+    .dry-leaf:nth-last-child(-n + 4) { animation: drift 10s steps(16, end) infinite; }
   }
-  @keyframes flick { 0%, 75%, 100% { transform: none; } 85% { transform: rotate(-12deg); } }
+  @keyframes flick { 0%, 75%, 100% { transform: none; } 85% { transform: translateY(-1px); } }
   @keyframes drift {
-    0% { opacity: 0; transform: translate(-8px, -60px) rotate(-50deg); }
-    5% { opacity: 1; }
-    18% { transform: translate(12px, -35px) rotate(40deg); }
-    36%, 90% { opacity: 1; transform: translate(-3px, 0) rotate(150deg); }
-    100% { opacity: 0; transform: translate(-3px, 0) rotate(150deg); }
+    0% { opacity: 0; transform: translate(-8px, -60px); }
+    6% { opacity: 1; }
+    24% { transform: translate(12px, -36px) scaleX(-1); }
+    42%, 90% { opacity: 1; transform: translate(-4px, 0); }
+    100% { opacity: 0; transform: translate(-4px, 0); }
   }
 </style>

@@ -26,11 +26,11 @@
         fill="#fefce8"
         d="M5 2h5v1h2v2h1v3h-1V6h-1V4H9V3H5Z"
       />
-      {/* 像素环形山阴影 */}
+      {/* 像素环形山阴影（纯实色，无半透明混合） */}
       <rect x="4" y="6" width="2" height="2" fill="#fde047" />
       <rect x="9" y="8" width="3" height="2" fill="#fde047" />
-      <rect x="6" y="11" width="2" height="2" fill="#eab308" opacity="0.55" />
-      <rect x="11" y="5" width="1" height="1" fill="#eab308" opacity="0.45" />
+      <rect x="6" y="11" width="2" height="2" fill="#eab308" />
+      <rect x="11" y="5" width="1" height="1" fill="#facc15" />
     </svg>
   </div>
 
@@ -68,13 +68,13 @@
     <button
       type="button"
       data-holiday-gift
-      class="holiday-prop holiday-gift pointer-events-auto absolute bottom-[6px] w-[18px] h-[18px] cursor-pointer"
+      class="holiday-prop holiday-gift pointer-events-auto absolute bottom-[6px] w-[24px] h-[24px] cursor-pointer"
       title="点开圣诞礼物盒 🎁"
       aria-label="点开圣诞礼物盒"
     >
       <svg
-        width="18"
-        height="18"
+        width="24"
+        height="24"
         viewBox="0 0 12 12"
         shape-rendering="crispEdges"
         class="w-full h-full block"
@@ -94,8 +94,8 @@
     {["left", "right"].map((side) => (
       <div class={`ny-lantern ny-lantern-${side}`}>
         <svg
-          width="16"
-          height="24"
+          width="20"
+          height="30"
           viewBox="0 0 10 15"
           shape-rendering="crispEdges"
           class="block"
@@ -116,13 +116,13 @@
     <button
       type="button"
       data-holiday-firework
-      class="holiday-prop holiday-firework pointer-events-auto absolute bottom-[6px] w-[14px] h-[20px] cursor-pointer"
+      class="holiday-prop holiday-firework pointer-events-auto absolute bottom-[6px] w-[18px] h-[26px] cursor-pointer"
       title="点一下放一发新年像素烟花 🎆"
       aria-label="点一下放新年像素烟花"
     >
       <svg
-        width="14"
-        height="20"
+        width="18"
+        height="26"
         viewBox="0 0 9 13"
         shape-rendering="crispEdges"
         class="w-full h-full block"
@@ -157,20 +157,19 @@
     display: block;
   }
 
-  /* 夜晚升起的高空像素满月 */
+  /* 夜晚升起的高空像素满月（硬边像素外框，无高斯模糊） */
   html[data-stream-theme="night"]:is([data-holiday="christmas"], [data-holiday="newyear"]) .holiday-moon {
     display: block;
     position: absolute;
     top: 10px;
     right: 12%;
     z-index: 1;
-    filter: drop-shadow(0 0 8px rgba(254, 240, 138, 0.7)) drop-shadow(0 0 18px rgba(250, 204, 21, 0.35));
-    animation: moon-glow 4.5s steps(4, end) infinite;
+    animation: moon-glow 4.5s steps(2, end) infinite;
   }
 
   @keyframes moon-glow {
-    0%, 100% { opacity: 0.92; }
-    50% { opacity: 1; }
+    0%, 100% { filter: drop-shadow(0 0 0 #fef08a); }
+    50% { filter: drop-shadow(-2px 0 0 #fef08a) drop-shadow(2px 0 0 #fef08a) drop-shadow(0 -2px 0 #fef08a) drop-shadow(0 2px 0 #fef08a); }
   }
 
   .holiday-prop {
@@ -179,13 +178,12 @@
     border: none;
     background: transparent;
     transform: translateX(-50%);
-    transition: transform 0.14s steps(3, end), filter 0.14s ease;
+    transition: transform 0.14s steps(2, end);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .holiday-prop:hover {
       transform: translateX(-50%) translateY(-2px);
-      filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.85));
     }
   }
 
@@ -193,32 +191,32 @@
     container-type: inline-size;
   }
 
-  /* 圣诞老人高空波浪弧线飞行（左低爬升 → 高空掠过月亮 → 轻俯冲离开） */
+  /* 圣诞老人高空波浪弧线飞行（整格步进，不斜角旋转） */
   @keyframes santa-fly {
     0% {
-      transform: translate3d(-68px, 64px, 0) rotate(-14deg);
+      transform: translate3d(-68px, 64px, 0);
       opacity: 0;
     }
     7% {
-      opacity: 0.98;
+      opacity: 1;
     }
     28% {
-      transform: translate3d(26cqw, 24px, 0) rotate(-8deg);
-      opacity: 0.98;
+      transform: translate3d(26cqw, 24px, 0);
+      opacity: 1;
     }
     52% {
-      transform: translate3d(54cqw, 10px, 0) rotate(2deg);
-      opacity: 0.98;
+      transform: translate3d(54cqw, 10px, 0);
+      opacity: 1;
     }
     76% {
-      transform: translate3d(82cqw, 22px, 0) rotate(-5deg);
-      opacity: 0.98;
+      transform: translate3d(82cqw, 22px, 0);
+      opacity: 1;
     }
     93% {
-      opacity: 0.98;
+      opacity: 1;
     }
     100% {
-      transform: translate3d(calc(100cqw + 68px), 4px, 0) rotate(-10deg);
+      transform: translate3d(calc(100cqw + 68px), 4px, 0);
       opacity: 0;
     }
   }
@@ -234,7 +232,7 @@
   }
 
   .santa-sleigh.is-flying {
-    animation: santa-fly 7.8s linear forwards;
+    animation: santa-fly 7.8s steps(48, end) forwards;
   }
 
   /* 圣诞老人空投的降落伞小礼物（由 Web Animations API 驱动下落） */
@@ -254,33 +252,32 @@
     display: none;
   }
 
-  /* 地上圣诞礼盒偶尔轻晃提示可点 */
+  /* 地上圣诞礼盒偶尔轻跳提示可点（无斜角旋转） */
   @keyframes gift-wiggle {
-    0%, 84%, 100% { transform: translateX(-50%) rotate(0deg); }
-    88% { transform: translateX(-50%) translateY(-2px) rotate(-6deg); }
-    92% { transform: translateX(-50%) translateY(-2px) rotate(6deg); }
-    96% { transform: translateX(-50%) rotate(-3deg); }
+    0%, 84%, 100% { transform: translateX(-50%) translateY(0); }
+    88% { transform: translateX(-50%) translateY(-4px); }
+    92% { transform: translateX(-50%) translateY(0); }
+    96% { transform: translateX(-50%) translateY(-2px); }
   }
 
   .holiday-gift {
-    animation: gift-wiggle 4.2s steps(4, end) infinite;
+    animation: gift-wiggle 4.2s steps(1, end) infinite;
   }
 
-  /* 新年左右红灯笼 */
+  /* 新年左右红灯笼（水平整格微摆，无斜角旋转） */
   @keyframes lantern-sway {
     0%, 100% {
-      transform: rotate(-5deg);
+      transform: translateX(-2px);
     }
     50% {
-      transform: rotate(5deg);
+      transform: translateX(2px);
     }
   }
 
   .ny-lantern {
     position: absolute;
-    bottom: -18px;
-    transform-origin: top center;
-    animation: lantern-sway 3.2s steps(6, end) infinite;
+    bottom: -22px;
+    animation: lantern-sway 3.2s steps(2, end) infinite;
     z-index: 30;
   }
 
@@ -291,10 +288,6 @@
   .ny-lantern-right {
     right: 10px;
     animation-delay: -1.4s;
-  }
-
-  html[data-stream-theme="night"] .ny-lantern {
-    filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.75));
   }
 
   @keyframes spark-blink {

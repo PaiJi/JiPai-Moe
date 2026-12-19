@@ -117,15 +117,15 @@ export default function ShanghaiMapCard() {
         <rect x="101" y="75" width="4" height="4" fill="#ffffff" />
       </svg>
 
-      {/* 底部轻盈浮层信息 */}
-      <div
-        className="relative z-10 h-full flex flex-col justify-end p-5 pt-10"
-        style={{
-          background:
-            "linear-gradient(to top, var(--ui-surface) 0%, transparent 62%)",
-        }}
-      >
-        <div className="flex items-end justify-between gap-2">
+      {/* 底部轻盈浮层信息（阶梯硬切背景，避免平滑线性渐变） */}
+      <div className="relative z-10 h-full flex flex-col justify-end">
+        <div
+          className="px-5 py-4 flex items-end justify-between gap-2"
+          style={{
+            backgroundColor: "var(--ui-surface)",
+            borderTop: "2px solid var(--ui-border-soft)",
+          }}
+        >
           <div>
             <div className="text-xl font-bold text-slate-700 leading-tight">
               中国 · 上海

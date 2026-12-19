@@ -129,11 +129,12 @@ export function createSnowView(
         sprites[idx] = fresh;
         grains[idx] = fresh.querySelector<SVGGElement>(".nav-snow-grains")!;
       }
-      part.style.width = `${layer.size}px`;
-      part.style.bottom = `${bottom}px`;
+      part.style.width = `${Math.round(layer.size / 2) * 2}px`;
+      part.style.bottom = `${Math.round(bottom / 2) * 2}px`;
       sprite.style.transform = "";
+      const snapDeg = Math.round(layer.rot / (Math.PI / 2)) * 90;
       sprite.querySelector<SVGGElement>(".nav-snow-grains")!.style.transform =
-        reduceMotion.matches ? "none" : `rotate(${layer.rot}rad)`;
+        reduceMotion.matches ? "none" : `rotate(${snapDeg}deg)`;
       part.prepend(sprite);
       if (!origin || idx === undefined || reduceMotion.matches) return;
 
@@ -166,10 +167,14 @@ export function createSnowView(
       const b = balls[idx];
       el.hidden = !!b.respawnIn;
       el.style.pointerEvents = b.falling ? "none" : "";
-      el.style.transform = `translate3d(calc(${b.x * width}px - 50%), ${b.y}px, 0)`;
-      el.style.opacity = String(Math.min(1, (FALL_DISTANCE - b.y) / 65));
-      sprites[idx].style.transform = `scale(${b.size / 26})`;
-      grains[idx].style.transform = reduceMotion.matches ? "none" : `rotate(${b.rot}rad)`;
+      const px = Math.round((b.x * width) / 2) * 2;
+      const py = Math.round(b.y / 2) * 2;
+      const snapSize = Math.round(b.size / 2) * 2;
+      const snapDeg = Math.round(b.rot / (Math.PI / 2)) * 90;
+      el.style.transform = `translate3d(calc(${px}px - 50%), ${py}px, 0)`;
+      el.style.opacity = String(b.y > FALL_DISTANCE - 16 ? 0 : 1);
+      sprites[idx].style.transform = `scale(${snapSize / 26})`;
+      grains[idx].style.transform = reduceMotion.matches ? "none" : `rotate(${snapDeg}deg)`;
     });
   };
 
