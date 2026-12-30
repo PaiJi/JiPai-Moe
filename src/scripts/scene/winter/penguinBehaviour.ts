@@ -79,3 +79,10 @@ export function* runBehaviour(agent: Behaviour) {
     tree.step();
   }
 }
+
+export function isNightWatchActivity(activity: Activity, isHoliday: boolean): boolean {
+  if (activity === "patrol" || activity === "sneak" || activity === "survey" || activity === "hide") {
+    return true;
+  }
+  return isHoliday && (activity === "chase" || activity === "fish");
+}

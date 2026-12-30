@@ -1,5 +1,5 @@
 import type { SnowballState, Snowman } from "./model";
-import { runBehaviour, type Activity, type Role } from "./penguinBehaviour";
+import { isNightWatchActivity, runBehaviour, type Activity, type Role } from "./penguinBehaviour";
 
 interface PenguinOpsDeps {
   stage: HTMLElement;
@@ -18,6 +18,45 @@ const HATCH = 0.2;
 const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
 const arc = (t: number) => 4 * t * (1 - t);
 const between = (a: number, b: number) => a + Math.random() * (b - a);
+const pickQuote = (list: string[]) => list[Math.floor(Math.random() * list.length)];
+
+const WAKE_QUOTES: Record<Role, string[]> = {
+  skipper: [
+    "💢 谁大半夜敲井盖？！特工也是要睡觉的！",
+    "😤 睡衣都没换…报告情况，最好是紧急事件！",
+  ],
+  kowalski: [
+    "😪 哈欠…计算表明，现在是法定睡眠时间…",
+    "💤 我刚在梦里推导出完美雪人公式…全忘了…",
+  ],
+  rico: [
+    "🐟 咕噜…？没夜宵小鱼干别叫我起床！",
+    "💢 嘎？！（满脸起床气，睡帽都歪了）",
+  ],
+  private: [
+    "😪 唔…老大，天还没亮为什么要起床呀…",
+    "💤 我还穿着睡衣呢…雪地里好冷哦…",
+  ],
+};
+
+const GRUMPY_POKE_QUOTES: Record<Role, string[]> = {
+  skipper: [
+    "💢 别戳了！拒绝微笑挥手，除非给双倍沙丁鱼！",
+    "😑 再戳我就把你编入通宵站岗名单…",
+  ],
+  kowalski: [
+    "😑 睡眠不足会导致分析准确率下降 37.4%…",
+    "😪 别晃了，让我闭着眼再站会儿…",
+  ],
+  rico: [
+    "😤 咕！！（起床气值已达临界点）",
+    "💢 没小鱼干免谈！",
+  ],
+  private: [
+    "🥺 让我回井盖里再睡五分钟嘛…",
+    "😪 哈欠…眼皮打架啦…",
+  ],
+};
 
 type Pose = "idle" | "walk" | "run" | "study" | "signal" | "crouch" | "push" | "slide" | "wave" | "caught" | "lean";
 
@@ -33,6 +72,7 @@ class Penguin {
   left = false;
   pose: Pose = "idle";
   rushed = false;
+  woken = false;
   interrupted = false;
   frozenUntil = 0;
 
@@ -152,20 +192,24 @@ export function mountPenguins(deps: PenguinOpsDeps) {
         p.act("idle", direction);
         for (let time = 0; time < 300 && !p.rushed; time += dt) yield;
       }
-    } else if (!p.rushed && p !== rico) yield* beat(250);
+    } else if (!p.rushed && p !== rico) yield* beat(p.woken ? 510 : 250);
+    else if (p.woken && !p.rushed) yield* beat(260);
     p.phase = "emerging";
-    const hop = p === junior ? 10 : p === analyst ? 3 : 7;
+    const hop = p.woken ? 3 : p === junior ? 10 : p === analyst ? 3 : 7;
     yield* beat(p.rushed || p === rico ? 250 : 400, t => {
       p.place(home + (left ? -24 : 24) * t, peek * (1 - clamp(t * 3)) - hop * arc(t));
     });
     closeHatch();
-    yield* pause(p, "crouch", 125);
+    yield* pause(p, "crouch", p.woken ? 260 : 125);
     p.phase = "outside";
   }
 
   function* retreat(p: Penguin) {
     p.phase = "retreating";
-    if (p.activity === "slide") {
+    if (p.woken) {
+      const side = p.x < home ? -1 : 1;
+      yield* travel(p, home + side * 22, "walk", p.speed * 0.72);
+    } else if (p.activity === "slide") {
       yield* travel(p, home - (p === junior ? 26 : 0), "slide", 235);
       if (p === junior) {
         yield* pause(p, "caught", 400);
@@ -306,6 +350,34 @@ export function mountPenguins(deps: PenguinOpsDeps) {
     spawnPuff(p.x / width, 5);
   }
 
+  function* sleepyStroll(p: Penguin) {
+    const spot =
+      p === skipper
+        ? width * between(0.06, 0.12)
+        : p === junior
+          ? width * between(0.26, 0.31)
+          : p === analyst
+            ? width * between(0.33, 0.39)
+            : width * between(0.41, 0.47);
+    yield* travel(p, spot, "walk", p.speed * 0.55);
+    yield* pause(p, "crouch", 700);
+    yield* pause(p, "lean", 850, !p.left);
+    yield* travel(p, p.x + (p.left ? -14 : 14), "walk", p.speed * 0.48);
+    yield* pause(p, "idle", 650, p.x > home);
+    yield* pause(p, "crouch", 600);
+  }
+
+  function* wokenOuting(p: Penguin) {
+    p.activity = "patrol";
+    p.el.dataset.activity = "sleepy";
+    yield* emerge(p);
+    deps.showToast(p.x / width, pickQuote(WAKE_QUOTES[p.role]), true);
+    const stroll = sleepyStroll(p);
+    while (!p.interrupted && !stroll.next().done) yield;
+    if (p.interrupted) yield* stumble(p);
+    yield* retreat(p);
+  }
+
   function* outing(p: Penguin) {
     yield* emerge(p);
     const snowman = getSnowmen().find(s => s.x * width > home + 60 && (1 - s.x) * width >= 23);
@@ -320,7 +392,10 @@ export function mountPenguins(deps: PenguinOpsDeps) {
     yield* runBehaviour({
       role: p.role,
       previous: p.previous,
-      available: name => !!actions[name] && !crew.some(q => q !== p && q.task && q.activity === name),
+      available: name =>
+        !!actions[name] &&
+        (!isNight() || isNightWatchActivity(name, isHoliday())) &&
+        !crew.some(q => q !== p && q.task && q.activity === name),
       interrupted: () => p.interrupted,
       perform(name) {
         p.activity = name;
@@ -336,7 +411,24 @@ export function mountPenguins(deps: PenguinOpsDeps) {
     const { pose, left, x, y } = p;
     p.el.setAttribute("data-reacting", "");
     p.place(x);
-    if (p === rico && p.phase !== "fishing") yield* surpriseFish();
+    if (p.woken) {
+      deps.showToast(x / width, pickQuote(GRUMPY_POKE_QUOTES[p.role]), true);
+      yield* pause(p, "caught", 320);
+      yield* pause(p, "crouch", 550);
+      yield* pause(p, "lean", 480, !left);
+    } else if (isNight() && p === skipper) {
+      const holiday = currentHoliday();
+      if (holiday === "newyear") {
+        deps.showToast(x / width, "🎆 跨年特工任务：确保烟花准时升空！");
+        yield* pause(p, "wave", 1000);
+      } else if (holiday === "christmas") {
+        deps.showToast(x / width, "🎄 报告，正在追踪圣诞老人空投航线！");
+        yield* pause(p, "wave", 1000);
+      } else {
+        deps.showToast(x / width, "🕶️ 嘘…夜间秘密巡逻中，保持隐蔽！");
+        yield* pause(p, "signal", 900);
+      }
+    } else if (p === rico && p.phase !== "fishing") yield* surpriseFish();
     else if (p === analyst) {
       yield* pause(p, "caught", 400);
       yield* pause(p, "wave", 650);
@@ -388,9 +480,16 @@ export function mountPenguins(deps: PenguinOpsDeps) {
         p.task = undefined;
         p.previous = p.activity;
         p.activity = undefined;
+        p.woken = false;
         delete p.el.dataset.activity;
+        delete p.el.dataset.gear;
         p.phase = "hidden";
-        schedule(p, between(22000, 42000));
+        if (canAutoNightDuty(p)) {
+          const delay = isNight()
+            ? (isHoliday() ? between(24000, 42000) : between(32000, 52000))
+            : between(22000, 42000);
+          schedule(p, delay);
+        }
       }
     }
     if (crew.some(p => p.task)) raf = requestAnimationFrame(frame);
@@ -401,26 +500,49 @@ export function mountPenguins(deps: PenguinOpsDeps) {
   }
 
   const isNight = () => document.documentElement.dataset.streamTheme === "night";
+  const currentHoliday = () => document.documentElement.dataset.holiday;
+  const isHoliday = () => {
+    const h = currentHoliday();
+    return h === "christmas" || h === "newyear";
+  };
+  const canAutoNightDuty = (p: Penguin) =>
+    !isNight() || isHoliday() || p === skipper || p === analyst;
 
   function start(p: Penguin, manual = false) {
-    if (p.task || isNight()) return;
-    if (!getWidth() || document.hidden || isUserDragging() || (!manual && crew.filter(q => q.task).length >= 2)) {
-      schedule(p, between(3000, 6000));
+    if (p.task) return;
+    if (!manual && !canAutoNightDuty(p)) return;
+    const night = isNight();
+    const holiday = isHoliday();
+    const maxAuto = night ? (holiday ? 2 : 1) : 2;
+    if (!getWidth() || document.hidden || isUserDragging() || (!manual && crew.filter(q => q.task).length >= maxAuto)) {
+      schedule(p, between(3500, 7000));
       return;
     }
     window.clearTimeout(p.timer);
     width = getWidth();
     home = width * HATCH;
     lastCalled = p;
+    p.woken = night && manual;
+    if (p.woken) {
+      p.el.dataset.gear = "pajamas";
+    } else if (night) {
+      p.el.dataset.gear = holiday && p === junior ? "festive" : "nvg";
+    } else {
+      delete p.el.dataset.gear;
+    }
     if (reduceMotion.matches) {
       p.place(home + (crew.indexOf(p) + 1) * 24);
       p.el.hidden = false;
-      deps.showToast(HATCH, "微笑，挥手！");
-      p.timer = window.setTimeout(() => { p.el.hidden = true; }, 1650);
+      deps.showToast(HATCH, p.woken ? pickQuote(WAKE_QUOTES[p.role]) : "微笑，挥手！");
+      p.timer = window.setTimeout(() => {
+        p.el.hidden = true;
+        p.woken = false;
+        delete p.el.dataset.gear;
+      }, 1650);
       return;
     }
     p.rushed = manual && !!atHatch;
-    p.task = outing(p);
+    p.task = p.woken ? wokenOuting(p) : outing(p);
     squad.dataset.phase = "active";
     if (!raf) {
       lastTime = performance.now();
@@ -429,17 +551,17 @@ export function mountPenguins(deps: PenguinOpsDeps) {
   }
 
   function onHatchClick() {
-    if (isNight()) {
-      hatch.classList.remove("is-rattling");
-      void hatch.offsetWidth;
-      hatch.classList.add("is-rattling");
-      deps.showToast(HATCH, "💤 嘘…企鹅小队正在地下睡觉，天亮再来");
-      return;
-    }
     if (atHatch) atHatch.rushed = true;
     const first = lastCalled ? crew.indexOf(lastCalled) + 1 : 0;
     const next = [...crew.slice(first), ...crew.slice(0, first)].find(p => !p.task && p.el.hidden);
-    if (next) start(next, true);
+    if (next) {
+      start(next, true);
+    } else if (!atHatch && isNight()) {
+      hatch.classList.remove("is-rattling");
+      void hatch.offsetWidth;
+      hatch.classList.add("is-rattling");
+      deps.showToast(HATCH, "🕳️ 地下空啦，全员都被你叫起来了！");
+    }
   }
 
   function onClick(e: MouseEvent) {
@@ -491,7 +613,9 @@ export function mountPenguins(deps: PenguinOpsDeps) {
       p.activity = undefined;
       delete p.el.dataset.activity;
       p.frozenUntil = 0;
+      p.woken = false;
       p.interrupted = false;
+      delete p.el.dataset.gear;
       p.el.removeAttribute("data-frozen");
       p.phase = "hidden";
       p.el.hidden = true;
@@ -504,32 +628,48 @@ export function mountPenguins(deps: PenguinOpsDeps) {
 
   function restart() {
     reset();
-    if (isNight()) return;
-    schedule(skipper, 7000);
-    schedule(junior, 8900);
-    schedule(analyst, 15500);
-    schedule(rico, 17800);
+    if (!isNight()) {
+      schedule(skipper, 7000);
+      schedule(junior, 8900);
+      schedule(analyst, 15500);
+      schedule(rico, 17800);
+    } else if (isHoliday()) {
+      schedule(skipper, 8500);
+      schedule(junior, 13500);
+      schedule(analyst, 25000);
+      schedule(rico, 33000);
+    } else {
+      schedule(skipper, 11000);
+      schedule(analyst, 28000);
+    }
   }
 
   let wasNight = isNight();
+  let wasHoliday = isHoliday();
   const themeObserver = new MutationObserver(() => {
     const nowNight = isNight();
-    if (nowNight === wasNight) return;
+    const nowHoliday = isHoliday();
+    if (nowNight === wasNight && nowHoliday === wasHoliday) return;
     wasNight = nowNight;
-    if (nowNight) {
-      // 切到夜晚：取消未出动的排班，外面的企鹅陆续收队回地下休息
-      for (const p of crew) {
-        window.clearTimeout(p.timer);
-        if (p.task) interrupt(p);
-      }
-    } else {
-      // 天亮了：重新开始白天的巡逻与堆雪人排班
+    wasHoliday = nowHoliday;
+    if (!crew.some(p => p.task)) {
       restart();
+      return;
+    }
+    for (const p of crew) {
+      window.clearTimeout(p.timer);
+      if (p.task) interrupt(p);
+      else if (canAutoNightDuty(p)) {
+        const delay = nowNight
+          ? (nowHoliday ? between(12000, 26000) : between(16000, 30000))
+          : between(7000, 18000);
+        schedule(p, delay);
+      }
     }
   });
   themeObserver.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["data-stream-theme"],
+    attributeFilter: ["data-stream-theme", "data-holiday"],
   });
 
   hatch.addEventListener("click", onHatchClick);
