@@ -6,13 +6,15 @@ export default function QuickLink({
   primaryColor,
   icon,
   href,
+  label,
 }: {
   primaryColor: string;
   icon: React.ReactNode;
   href: string;
+  label?: string;
 }) {
   return (
-    <a href={href}>
+    <a href={href} aria-label={label} title={label}>
       <div
         className={clsx(
           "quick-link-card p-3.5 sm:p-6 h-full group transition hover:drop-shadow-2xl",

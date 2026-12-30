@@ -7,6 +7,10 @@ const crew = [
     mask: "M3 2H5V3H7V2H9V6H3Z",
     body: "M2 8H10V10H11V15H10V16H9V17H3V16H2V15H1V10H2Z",
     bib: "M4 9H9V11H10V15H9V16H4V15H3V11H4Z",
+    pjMain: "#3b82f6", pjStripe: "#dbeafe",
+    pjStripes: "M2 9h8v1H2zM1 11h10v1H1zM1 13h10v1H1zM2 15h8v1H2z",
+    pjButtons: "M6 10h1v1H6zm0 2h1v1H6zm0 2h1v1H6z",
+    brow: "M3 2h6v1H3Z", nvgEyes: "M4 3h2v1H4zm3 0h2v1H7Z", nvgHi: "M4 3h1v1H4zm3 0h1v1H7Z",
   },
   {
     name: "kowalski", label: "科瓦斯基", top: 1, shoulder: 8,
@@ -14,6 +18,10 @@ const crew = [
     mask: "M4 2H9V6H4Z",
     body: "M3 6H9V10H10V15H9V17H3V16H2V11H3Z",
     bib: "M5 6H8V10H9V15H8V16H4V11H5Z",
+    pjMain: "#0d9488", pjStripe: "#ccfbf1",
+    pjStripes: "M3 8h6v1H3zM3 10h7v1H3zM2 12h8v1H2zM2 14h8v1H2zM3 16h6v1H3z",
+    pjButtons: "M6 9h1v1H6zm0 2h1v1H6zm0 2h1v1H6z",
+    brow: "M4 2h5v1H4Z", nvgEyes: "M5 3h1v1H5zm2 0h2v1H7Z", nvgHi: "M5 3h1v1H5zm2 0h1v1H7Z",
   },
   {
     name: "rico", label: "瑞哥", top: 3, shoulder: 9,
@@ -21,6 +29,10 @@ const crew = [
     mask: "M3 2H6V3H7V2H9V6H4V5H3Z",
     body: "M2 8H10V11H11V15H10V16H9V17H3V16H2V15H1V12H2Z",
     bib: "M4 9H9V11H10V15H9V16H4V15H3V12H4Z",
+    pjMain: "#e11d48", pjStripe: "#ffe4e6",
+    pjStripes: "M2 9h8v1H2zM2 11h9v1H2zM1 13h10v1H1zM2 15h8v1H2z",
+    pjButtons: "M6 10h1v1H6zm0 2h1v1H6zm0 2h1v1H6z",
+    brow: "M3 2h6v1H3Z", nvgEyes: "M4 3h2v1H4zm3 0h2v1H7Z", nvgHi: "M4 3h1v1H4zm3 0h1v1H7Z",
   },
   {
     name: "private", label: "菜鸟", top: 6, shoulder: 11,
@@ -28,12 +40,16 @@ const crew = [
     mask: "M3 2H9V6H3Z",
     body: "M2 11H10V12H11V15H10V16H9V17H3V16H2V15H1V12H2Z",
     bib: "M3 11H9V15H8V16H4V15H3Z",
+    pjMain: "#9333ea", pjStripe: "#f3e8ff",
+    pjStripes: "M1 12h10v1H1zM1 14h10v1H1zM3 16h6v1H3z",
+    pjButtons: "M6 13h1v1H6zm0 2h1v1H6z",
+    brow: "M3 2h6v1H3Z", nvgEyes: "M4 3h2v1H4zm3 0h2v1H7Z", nvgHi: "M4 3h1v1H4zm3 0h1v1H7Z",
   },
 ];
 ---
 
 <div data-penguin-squad data-phase="hidden" class="nav-penguins pointer-events-none absolute inset-x-0 top-0 bottom-[6px] overflow-hidden">
-  {crew.map(({ name, label, top, shoulder, head, mask, body, bib }) => (
+  {crew.map(({ name, label, top, shoulder, head, mask, body, bib, pjMain, pjStripe, pjStripes, pjButtons, brow, nvgEyes, nvgHi }) => (
     <button type="button" data-penguin={name} class="pg-member" aria-label={`和${label}打招呼`} hidden>
       <span class="pg-facing">
         <svg viewBox="0 0 12 18" shape-rendering="crispEdges" aria-hidden="true" fill="#192639">
@@ -43,6 +59,11 @@ const crew = [
             <g class="pg-coat">
               <path d={body} />
               <path fill="#f8fafc" d={bib} />
+              <g class="pg-pj-suit">
+                <path fill={pjMain} d={body} />
+                <path fill={pjStripe} d={pjStripes} />
+                <path fill="#fef08a" d={pjButtons} />
+              </g>
               <g transform={`translate(0 ${top})`}>
                 <g class="pg-head">
                   <path d={head} />
@@ -50,6 +71,28 @@ const crew = [
                   <path d={name === "kowalski" ? "M5 3h1v1H5ZM7 3h1v1H7Z" : "M4 3h1v1H4ZM7 3h1v1H7Z"} />
                   <path fill="#fba42b" d={name === "private" ? "M5 4h2v1H5Z" : "M5 4h4v1H5Z"} />
                   {name === "rico" && <path fill="#f58a22" d="M6 5h2v1H6Z" />}
+                  <g class="pg-pj-head">
+                    {/* 半耷拉起床气眼皮 */}
+                    <path fill="#192639" d={brow} />
+                    {/* 垂尾像素睡帽 + 白色毛球 */}
+                    <rect x={name === "kowalski" ? "3" : "2"} y="0" width={name === "kowalski" ? "6" : "7"} height="1" fill="#f8fafc" />
+                    <path fill={pjMain} d="M2 -2h6v2H2zm-1 -1h5v1H1zm-1 1h2v2H0Z" />
+                    <rect x="3" y="-2" width="3" height="1" fill={pjStripe} />
+                    <rect x="-1" y="0" width="2" height="2" fill="#ffffff" />
+                  </g>
+                  <g class="pg-nvg">
+                    <rect x="2" y="3" width="8" height="1" fill="#0f172a" />
+                    <path fill="#0f172a" d={brow} />
+                    <path fill="#22c55e" d={nvgEyes} />
+                    <path fill="#bbf7d0" d={nvgHi} />
+                  </g>
+                  {name === "private" && (
+                    <g class="pg-festive-hat">
+                      <rect x="2" y="0" width="7" height="1" fill="#ffffff" />
+                      <path fill="#dc2626" d="M2 -2h6v2H2zm1 -1h4v1H3Z" />
+                      <rect x="1" y="-2" width="1" height="2" fill="#ffffff" />
+                    </g>
+                  )}
                 </g>
               </g>
               <g transform={`translate(0 ${shoulder})`}>
@@ -57,6 +100,10 @@ const crew = [
                 <path class="pg-down" d="M9 0H11V1H12V4H11V5H10V3H9Z" />
                 <path class="pg-up" d="M9 0H11V-1H12V-3H14V0H13V1H12V2H9Z" />
                 <path class="pg-out" d="M9 0H13V1H14V2H9Z" />
+                <g class="pg-pj-sleeve">
+                  <path fill={pjMain} d="M2 0H3V3H1V1H2Z" />
+                  <rect x="9" y="0" width="2" height="2" fill={pjMain} />
+                </g>
               </g>
               {name === "kowalski" && (
                 <g class="pg-board">
@@ -72,7 +119,11 @@ const crew = [
             <path fill="#f58a22" d="M-2 13H0V15H-2ZM-1 16H1V17H-1Z" />
             <path d="M0 13H7V12H9V11H12V12H13V17H11V18H2V17H0Z" />
             <path fill="#f8fafc" d="M1 16H8V14H9V13H12V17H1Z" />
-            <path d="M10 14h1v1H10ZM5 15H8V16H7V17H4V16H5Z" />
+            <g class="pg-pj-belly">
+              <path fill={pjMain} d="M1 13H8V12H9V17H1Z" />
+              <rect x="2" y="15" width="7" height="1" fill={pjStripe} />
+            </g>
+            <path class="pg-belly-eye" d="M10 14h1v1H10ZM5 15H8V16H7V17H4V16H5Z" />
             <path fill="#fba42b" d="M12 15h3v1h-3Z" />
             {name === "rico" && <path d="M7 10h1v3H7ZM9 9h1v3H9ZM11 10h1v2h-1Z" />}
           </g>
@@ -146,6 +197,13 @@ const crew = [
   html[data-stream-theme='night'] .pg-facing {
     filter: drop-shadow(-1px 0 0 #6786a6) drop-shadow(1px 0 0 #6786a6) drop-shadow(0 -1px 0 #6786a6);
   }
+
+  /* 睡衣 / 夜视仪 / 节日小帽（纯整数像素图层） */
+  .pg-pj-suit, .pg-pj-head, .pg-pj-sleeve, .pg-pj-belly, .pg-nvg, .pg-festive-hat { display: none; }
+  .pg-member[data-gear='pajamas'] :is(.pg-pj-suit, .pg-pj-head, .pg-pj-sleeve, .pg-pj-belly) { display: inline; }
+  .pg-member[data-gear='pajamas'] .pg-board { display: none; }
+  .pg-member[data-gear='nvg'] .pg-nvg { display: inline; }
+  .pg-member[data-gear='festive'] .pg-festive-hat { display: inline; }
 
   /* SVG 内 1px 是一格。切换整格姿势，避免斜角旋转和非整数缩放。 */
   .pg-up, .pg-out, .pg-belly { display: none; }

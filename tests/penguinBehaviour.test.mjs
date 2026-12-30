@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { runBehaviour } from "../src/scripts/scene/winter/penguinBehaviour.ts";
+import { isNightWatchActivity, runBehaviour } from "../src/scripts/scene/winter/penguinBehaviour.ts";
 
 function outing(role, options = {}) {
   const events = [];
@@ -55,4 +55,19 @@ test("taking the ball interrupts only its owner and never cancels the recovery",
   finish(analyst.task);
   assert.deepEqual(rico.events, ["build", "stumble", "stumble:done", "retreat", "retreat:done"]);
   assert.deepEqual(analyst.events, ["survey", "survey:done", "retreat", "retreat:done"]);
+});
+
+test("isNightWatchActivity restricts normal nights and expands on holiday nights", () => {
+  for (const name of ["patrol", "sneak", "survey", "hide"]) {
+    assert.equal(isNightWatchActivity(name, false), true);
+    assert.equal(isNightWatchActivity(name, true), true);
+  }
+  for (const name of ["chase", "fish"]) {
+    assert.equal(isNightWatchActivity(name, false), false);
+    assert.equal(isNightWatchActivity(name, true), true);
+  }
+  for (const name of ["slide", "build"]) {
+    assert.equal(isNightWatchActivity(name, false), false);
+    assert.equal(isNightWatchActivity(name, true), false);
+  }
 });

@@ -960,6 +960,57 @@ html[data-stream-theme="night"] .quick-link-icon[style*="#000000"] {
   color: var(--ui-note-text);
 }
 
+/* 新年限定：导航栏红金配色皮肤 */
+html[data-holiday="newyear"] {
+  --ny-nav-border: #b91c1c;
+  --ny-nav-gold: #f59e0b;
+  --ny-nav-active-bg: #dc2626;
+  --ny-nav-active-text: #fef9c3;
+  --ny-nav-active-border: #7f1d1d;
+}
+
+html[data-holiday="newyear"][data-stream-theme="night"] {
+  --ny-nav-border: #ef4444;
+  --ny-nav-gold: rgba(250, 204, 21, 0.55);
+  --ny-nav-active-bg: #991b1b;
+  --ny-nav-active-text: #fef08a;
+  --ny-nav-active-border: #facc15;
+}
+
+html[data-holiday="newyear"] .retro-nav {
+  box-shadow:
+    inset 0 2px 0 0 var(--ny-nav-gold),
+    inset 0 -2px 0 0 var(--ny-nav-gold),
+    0 -3px 0 0 var(--ny-nav-border),
+    0 3px 0 0 var(--ny-nav-border),
+    -3px 0 0 0 var(--ny-nav-border),
+    3px 0 0 0 var(--ny-nav-border),
+    6px 6px 0 0 var(--ui-shadow);
+}
+
+html[data-holiday="newyear"] .retro-nav-item:hover .retro-nav-cursor {
+  color: #ef4444;
+}
+
+html[data-holiday="newyear"][data-stream-theme="night"] .retro-nav-item:hover .retro-nav-cursor {
+  color: #facc15;
+}
+
+html[data-holiday="newyear"] .retro-nav-active {
+  background-color: var(--ny-nav-active-bg) !important;
+  color: var(--ny-nav-active-text) !important;
+  box-shadow:
+    0 -2px 0 0 var(--ny-nav-active-border),
+    0 2px 0 0 var(--ny-nav-active-border),
+    -2px 0 0 0 var(--ny-nav-active-border),
+    2px 0 0 0 var(--ny-nav-active-border),
+    3px 3px 0 0 var(--ui-shadow) !important;
+}
+
+html[data-holiday="newyear"] .retro-nav-active .retro-nav-cursor {
+  color: #fde047;
+}
+
 /* 卡片内部文字与辅助色统一随主题切换 */
 .default-box-shadow:not(.quick-link-card) :is(h1, h2, h3, h4):not(.pixel-sticky-title):not(.text-white),
 .night-surface :is(h1, h2, h3, h4):not(.pixel-sticky-title):not(.text-white) {

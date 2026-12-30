@@ -1,4 +1,9 @@
-import type { Holiday } from "@utils/holiday";
+import {
+  getNewYearCountdown,
+  getShanghaiNewYearNumber,
+  PIXEL_DIGITS,
+  type Holiday,
+} from "@utils/holiday";
 
 const XMAS_QUOTES = [
   "🎄 Merry Christmas! 圣诞快乐！",
@@ -30,6 +35,20 @@ const FIREWORK_PALETTES = [
   ["#facc15", "#fef08a", "#f97316", "#ffffff"],
   ["#ef4444", "#fb7185", "#facc15", "#ffffff"],
   ["#38bdf8", "#a855f7", "#f472b6", "#ffffff"],
+  ["#facc15", "#ef4444", "#fef08a", "#fb923c"],
+];
+const RED_PACKET_PALETTES = [
+  { body: "#dc2626", trim: "#facc15" },
+  { body: "#b91c1c", trim: "#fde047" },
+  { body: "#e11d48", trim: "#fef08a" },
+];
+const RED_PACKET_QUOTES = [
+  "🧧 拆开福气红包：代码一遍过，零 Bug 上线！",
+  "🪙 拆开福气红包：像素金币 +999，新岁万事顺遂！",
+  "🍜 拆开福气红包：新的一年每碗拉面都有双倍叉烧！",
+  "✨ 拆开福气红包：灵感不断，PR 秒合，服务器稳如泰山！",
+  "🎆 拆开福气红包：岁岁常欢愉，年年皆胜意！",
+  "🚀 拆开福气红包：生活 120 FPS 丝滑运行，烦恼清零！",
 ];
 
 export function mountHoliday(holiday: Holiday): (() => void) | undefined {
@@ -204,34 +223,175 @@ export function mountHoliday(holiday: Holiday): (() => void) | undefined {
     );
   } else if (holiday === "newyear") {
     const fwBtn = stage.querySelector<HTMLButtonElement>("[data-holiday-firework]");
-    let quoteIdx = 0;
-    let paletteIdx = 0;
+    const signBtn = stage.querySelector<HTMLButtonElement>("[data-ny-sign]");
+    const targetYear = getShanghaiNewYearNumber();
 
-    const launchFirework = (leftPct?: number) => {
-      const x = leftPct ?? 18 + Math.round(Math.random() * 64);
-      const y = 96 + Math.round(Math.random() * 72);
+    // 在客户端同步最新上海新年年份数字（防止静态构建跨年延迟）
+    const yearDigits = String(targetYear).padStart(4, "0").split("");
+    yearDigits.forEach((d, idx) => {
+      const path = signBtn?.querySelector<SVGPathElement>(`[data-ny-digit="${idx}"]`);
+      if (path && PIXEL_DIGITS[d]) {
+        path.setAttribute("d", PIXEL_DIGITS[d]);
+      }
+    });
+    if (signBtn) {
+      signBtn.title = `点击查看 ${targetYear} 跨年倒计时与礼花 ✨`;
+      signBtn.setAttribute("aria-label", `${targetYear} 新年像素灯牌`);
+    }
+
+    let quoteIdx = 0;
+    let packetQuoteIdx = 0;
+    let paletteIdx = 0;
+    let packetIdx = 0;
+
+    const launchRocketFirework = (leftPct?: number, peakBottomPx?: number) => {
+      const x = leftPct ?? 16 + Math.round(Math.random() * 68);
+      const y = Math.round((peakBottomPx ?? 102 + Math.random() * 72) / 2) * 2;
       const palette = FIREWORK_PALETTES[paletteIdx % FIREWORK_PALETTES.length];
       paletteIdx += 1;
-      spawnBurst(x, y, palette, 16, 44);
+
+      if (reduceMotion.matches || ac.signal.aborted) return;
+
+      const rocket = document.createElement("span");
+      rocket.className = "ny-rocket";
+      rocket.style.left = `${x}%`;
+      rocket.style.bottom = "14px";
+      fx.appendChild(rocket);
+
+      const risePx = Math.max(40, Math.round((y - 14) / 2) * 2);
+      rocket.animate(
+        [
+          { transform: "translate3d(-50%, 0, 0)", opacity: 1 },
+          { transform: `translate3d(-50%, -${risePx}px, 0)`, opacity: 1 },
+        ],
+        { duration: 340, easing: "steps(8, end)", fill: "forwards" }
+      );
+
+      schedule(() => {
+        rocket.remove();
+        spawnBurst(x, y, palette, 16, 44);
+        spawnBurst(x, y, ["#fef08a", "#facc15", "#ffffff"], 8, 20);
+      }, 340);
+    };
+
+    const dropLuckyRedPacket = (leftPct?: number) => {
+      if (reduceMotion.matches || ac.signal.aborted) return;
+      if (fx.querySelectorAll(".ny-redpacket-drop").length >= 2) return;
+
+      const x = leftPct ?? 20 + Math.round(Math.random() * 60);
+      const palette = RED_PACKET_PALETTES[packetIdx % RED_PACKET_PALETTES.length];
+      packetIdx += 1;
+
+      const stageH = stage.getBoundingClientRect().height || 236;
+      const dropDist = Math.max(88, Math.round((stageH - 60) / 2) * 2);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ny-redpacket-drop";
+      btn.style.left = `${x}%`;
+      btn.title = "点击拆开新年福气红包 🧧";
+      btn.setAttribute("aria-label", "拆开新年福气红包");
+      btn.innerHTML = `
+        <svg width="20" height="24" viewBox="0 0 10 12" shape-rendering="crispEdges" class="block">
+          <rect x="4" y="0" width="2" height="1" fill="${palette.trim}" />
+          <rect x="1" y="1" width="8" height="11" fill="${palette.body}" />
+          <rect x="2" y="1" width="6" height="3" fill="#991b1b" />
+          <rect x="1" y="4" width="8" height="1" fill="${palette.trim}" />
+          <rect x="4" y="5" width="2" height="2" fill="#fef08a" />
+        </svg>
+      `;
+
+      let opened = false;
+      const openPacket = () => {
+        if (opened) return;
+        opened = true;
+        btn.remove();
+        spawnBurst(x, 22, ["#facc15", "#fef08a", "#ef4444", "#fb923c"], 14, 34);
+        showToast(RED_PACKET_QUOTES[packetQuoteIdx % RED_PACKET_QUOTES.length], x);
+        packetQuoteIdx += 1;
+      };
+
+      btn.addEventListener("click", openPacket, { signal: ac.signal });
+      fx.appendChild(btn);
+
+      btn.animate(
+        [
+          { transform: "translate3d(-50%, 0px, 0)", opacity: 0 },
+          { transform: `translate3d(-50%, ${Math.round((dropDist * 0.1) / 2) * 2}px, 0)`, opacity: 1, offset: 0.1 },
+          { transform: `translate3d(calc(-50% + 8px), ${Math.round((dropDist * 0.34) / 2) * 2}px, 0)`, opacity: 1, offset: 0.34 },
+          { transform: `translate3d(calc(-50% - 8px), ${Math.round((dropDist * 0.6) / 2) * 2}px, 0)`, opacity: 1, offset: 0.6 },
+          { transform: `translate3d(calc(-50% + 6px), ${Math.round((dropDist * 0.84) / 2) * 2}px, 0)`, opacity: 1, offset: 0.84 },
+          { transform: `translate3d(-50%, ${dropDist}px, 0)`, opacity: 1 },
+        ],
+        { duration: 4200, easing: "steps(28, end)", fill: "forwards" }
+      );
+
+      schedule(() => {
+        if (opened || !btn.isConnected) return;
+        btn.classList.add("is-landed");
+      }, 4200);
+
+      schedule(() => {
+        if (!opened) btn.remove();
+      }, 10200);
     };
 
     const scheduleFirework = (delayMs: number) => {
       schedule(() => {
         if (ac.signal.aborted) return;
-        launchFirework();
+        launchRocketFirework();
         scheduleFirework(5500 + Math.round(Math.random() * 4500));
       }, delayMs);
     };
 
+    const scheduleRedPacket = (delayMs: number) => {
+      schedule(() => {
+        if (ac.signal.aborted) return;
+        dropLuckyRedPacket();
+        scheduleRedPacket(22000 + Math.round(Math.random() * 10000));
+      }, delayMs);
+    };
+
     scheduleFirework(1800);
+    scheduleRedPacket(4800);
+
+    // 距离零点 1 小时内，自动预约零点礼花齐射与红包雨
+    const initCd = getNewYearCountdown(new Date(), targetYear);
+    if (initCd && initCd.remainingMs > 0 && initCd.remainingMs <= 3_600_000) {
+      schedule(() => {
+        if (ac.signal.aborted) return;
+        [20, 35, 50, 65, 80].forEach((pos, idx) => {
+          schedule(() => launchRocketFirework(pos, 118 + (idx % 2) * 32), idx * 180);
+        });
+        dropLuckyRedPacket(50);
+        showToast(`🎆 零点钟声敲响！${targetYear} 新年快乐！`, 50);
+      }, initCd.remainingMs);
+    }
 
     fwBtn?.addEventListener(
       "click",
       () => {
-        launchFirework(44);
-        schedule(() => launchFirework(28 + Math.round(Math.random() * 44)), 220);
-        showToast(NEWYEAR_QUOTES[quoteIdx % NEWYEAR_QUOTES.length], 44);
+        launchRocketFirework(48);
+        schedule(() => launchRocketFirework(24 + Math.round(Math.random() * 52)), 200);
+        showToast(NEWYEAR_QUOTES[quoteIdx % NEWYEAR_QUOTES.length], 52);
         quoteIdx += 1;
+      },
+      { signal: ac.signal }
+    );
+
+    signBtn?.addEventListener(
+      "click",
+      () => {
+        const cd = getNewYearCountdown(new Date(), targetYear);
+        if (cd) {
+          spawnBurst(38, 26, ["#facc15", "#fef08a", "#ef4444"], 12, 30);
+          showToast(cd.label, 38);
+        } else {
+          [24, 50, 76].forEach((pos, idx) => {
+            schedule(() => launchRocketFirework(pos), idx * 160);
+          });
+          showToast(`🎆 ${targetYear} 新年快乐！愿新岁万事胜意！`, 38);
+        }
       },
       { signal: ac.signal }
     );

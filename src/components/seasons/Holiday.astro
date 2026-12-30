@@ -1,4 +1,8 @@
 ---
+import { getShanghaiNewYearNumber, PIXEL_DIGITS } from "@utils/holiday";
+
+const targetYear = getShanghaiNewYearNumber();
+const yearDigits = String(targetYear).padStart(4, "0").split("");
 ---
 
 {/* 节日彩蛋层：平时完全隐藏，仅在 html[data-holiday="christmas" | "newyear"] 时出现 */}
@@ -89,51 +93,98 @@
     </button>
   </div>
 
-  {/* 🎆 新年：导航栏左右像素红灯笼 + 可点击像素烟花筒 */}
+  {/* 🎆 新年：宫灯 + 动态年份像素灯牌 + 三筒礼花炮架 */}
   <div class="holiday-newyear">
     {["left", "right"].map((side) => (
       <div class={`ny-lantern ny-lantern-${side}`}>
         <svg
-          width="20"
-          height="30"
-          viewBox="0 0 10 15"
+          width="24"
+          height="36"
+          viewBox="0 0 12 18"
           shape-rendering="crispEdges"
           class="block"
         >
-          <rect x="4" y="0" width="2" height="2" fill="#facc15" />
-          <rect x="2" y="2" width="6" height="1" fill="#f59e0b" />
-          <path fill="#dc2626" d="M1 3h8v7H1z" />
-          <path fill="#ef4444" d="M2 3h6v7H2z" />
-          <rect x="4" y="3" width="2" height="7" fill="#f97316" />
-          <rect x="4" y="5" width="2" height="2" fill="#fef08a" />
-          <rect x="2" y="10" width="6" height="1" fill="#f59e0b" />
-          <rect x="4" y="11" width="2" height="3" fill="#ef4444" />
-          <rect x="4" y="14" width="2" height="1" fill="#facc15" />
+          <rect class="ny-lantern-halo" x="0" y="4" width="12" height="7" fill="#f59e0b" />
+          <rect x="5" y="0" width="2" height="2" fill="#facc15" />
+          <rect x="3" y="2" width="6" height="1" fill="#f59e0b" />
+          <rect x="1" y="3" width="10" height="8" fill="#b91c1c" />
+          <rect x="2" y="3" width="8" height="8" fill="#dc2626" />
+          <rect x="3" y="3" width="6" height="8" fill="#ef4444" />
+          <rect x="4" y="4" width="4" height="6" fill="#f97316" />
+          <rect x="5" y="5" width="2" height="4" fill="#fef08a" />
+          <rect x="3" y="11" width="6" height="1" fill="#f59e0b" />
+          <rect x="5" y="12" width="2" height="1" fill="#facc15" />
+          <rect x="4" y="13" width="4" height="3" fill="#ef4444" />
+          <rect x="5" y="13" width="2" height="4" fill="#dc2626" />
+          <rect x="5" y="17" width="2" height="1" fill="#facc15" />
         </svg>
       </div>
     ))}
 
     <button
       type="button"
-      data-holiday-firework
-      class="holiday-prop holiday-firework pointer-events-auto absolute bottom-[6px] w-[18px] h-[26px] cursor-pointer"
-      title="点一下放一发新年像素烟花 🎆"
-      aria-label="点一下放新年像素烟花"
+      data-ny-sign
+      class="holiday-prop ny-sign pointer-events-auto absolute bottom-[6px] w-[46px] h-[28px] cursor-pointer"
+      title={`点击查看 ${targetYear} 跨年倒计时与礼花 ✨`}
+      aria-label={`${targetYear} 新年像素灯牌`}
     >
       <svg
-        width="18"
-        height="26"
-        viewBox="0 0 9 13"
+        width="46"
+        height="28"
+        viewBox="0 0 23 14"
         shape-rendering="crispEdges"
         class="w-full h-full block"
       >
-        <rect class="ny-spark" x="4" y="0" width="1" height="2" fill="#fef08a" />
-        <rect x="4" y="2" width="1" height="2" fill="#94a3b8" />
-        <rect x="2" y="4" width="5" height="8" fill="#dc2626" />
-        <rect x="3" y="4" width="3" height="8" fill="#ef4444" />
-        <rect x="2" y="6" width="5" height="1" fill="#facc15" />
-        <rect x="2" y="9" width="5" height="1" fill="#facc15" />
-        <rect x="1" y="12" width="7" height="1" fill="#78350f" />
+        <rect class="ny-sign-halo" x="0" y="0" width="23" height="11" fill="#f59e0b" />
+        <rect x="5" y="11" width="2" height="3" fill="#78350f" />
+        <rect x="16" y="11" width="2" height="3" fill="#78350f" />
+        <rect x="5" y="11" width="2" height="1" fill="#b45309" />
+        <rect x="16" y="11" width="2" height="1" fill="#b45309" />
+        <path fill="#f59e0b" d="M1 0h21v1h1v9h-1v1H1v-1H0V1h1Z" />
+        <rect x="2" y="0" width="19" height="1" fill="#fde047" />
+        <rect x="2" y="1" width="19" height="9" fill="#7f1d1d" />
+        <rect x="3" y="2" width="17" height="7" fill="#450a0a" />
+        <rect class="ny-marquee-dot" x="2" y="1" width="1" height="1" fill="#fef08a" style="animation-delay:0s" />
+        <rect class="ny-marquee-dot" x="20" y="1" width="1" height="1" fill="#fef08a" style="animation-delay:-0.3s" />
+        <rect class="ny-marquee-dot" x="20" y="9" width="1" height="1" fill="#fef08a" style="animation-delay:-0.6s" />
+        <rect class="ny-marquee-dot" x="2" y="9" width="1" height="1" fill="#fef08a" style="animation-delay:-0.9s" />
+        {yearDigits.map((d, idx) => (
+          <g transform={`translate(${4 + idx * 4} 3)`}>
+            <path data-ny-digit={idx} fill="#fef08a" d={PIXEL_DIGITS[d] ?? PIXEL_DIGITS["0"]} />
+          </g>
+        ))}
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      data-holiday-firework
+      class="holiday-prop holiday-firework pointer-events-auto absolute bottom-[6px] w-[24px] h-[28px] cursor-pointer"
+      title="点一下发射新年像素礼花 🎆"
+      aria-label="点一下放新年像素烟花"
+    >
+      <svg
+        width="24"
+        height="28"
+        viewBox="0 0 12 14"
+        shape-rendering="crispEdges"
+        class="w-full h-full block"
+      >
+        <rect class="ny-spark" x="2" y="1" width="1" height="2" fill="#fb923c" style="animation-delay:-0.15s" />
+        <rect class="ny-spark" x="5" y="0" width="2" height="2" fill="#fef08a" />
+        <rect class="ny-spark" x="9" y="1" width="1" height="2" fill="#fb923c" style="animation-delay:-0.35s" />
+        <rect x="2" y="3" width="1" height="2" fill="#94a3b8" />
+        <rect x="5" y="2" width="1" height="2" fill="#94a3b8" />
+        <rect x="9" y="3" width="1" height="2" fill="#94a3b8" />
+        <rect x="1" y="5" width="3" height="8" fill="#b91c1c" />
+        <rect x="2" y="5" width="1" height="8" fill="#ef4444" />
+        <rect x="4" y="4" width="4" height="9" fill="#dc2626" />
+        <rect x="5" y="4" width="2" height="9" fill="#ef4444" />
+        <rect x="8" y="5" width="3" height="8" fill="#b91c1c" />
+        <rect x="9" y="5" width="1" height="8" fill="#ef4444" />
+        <rect x="1" y="7" width="10" height="1" fill="#facc15" />
+        <rect x="1" y="10" width="10" height="1" fill="#facc15" />
+        <rect x="0" y="13" width="12" height="1" fill="#78350f" />
       </svg>
     </button>
   </div>
@@ -276,18 +327,49 @@
 
   .ny-lantern {
     position: absolute;
-    bottom: -22px;
+    bottom: -24px;
+    pointer-events: none;
     animation: lantern-sway 3.2s steps(2, end) infinite;
     z-index: 30;
   }
 
   .ny-lantern-left {
-    left: 10px;
+    left: 8px;
   }
 
   .ny-lantern-right {
-    right: 10px;
+    right: 8px;
     animation-delay: -1.4s;
+  }
+
+  .ny-lantern-halo,
+  .ny-sign-halo {
+    display: none;
+  }
+
+  html[data-stream-theme="night"] :is(.ny-lantern-halo, .ny-sign-halo) {
+    display: inline;
+  }
+
+  .ny-sign {
+    left: 38%;
+  }
+
+  .holiday-firework {
+    left: 52.5%;
+  }
+
+  @container (max-width: 570px) {
+    .ny-sign {
+      left: 32%;
+    }
+    .holiday-firework {
+      left: 65%;
+    }
+  }
+
+  .ny-marquee-dot {
+    animation: spark-blink 1.2s steps(2, end) infinite;
   }
 
   @keyframes spark-blink {
@@ -297,6 +379,37 @@
 
   .ny-spark {
     animation: spark-blink 0.5s steps(2, end) infinite;
+  }
+
+  /* 飘落的像素福气红包（由 Web Animations API 驱动下落，无斜角旋转） */
+  .ny-redpacket-drop {
+    position: absolute;
+    top: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    z-index: 16;
+    will-change: transform, opacity;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ny-redpacket-drop:hover {
+      filter: drop-shadow(-1px 0 0 #facc15) drop-shadow(1px 0 0 #facc15) drop-shadow(0 -1px 0 #facc15) drop-shadow(0 1px 0 #facc15);
+    }
+  }
+
+  /* 上升中的像素烟花弹 */
+  .ny-rocket {
+    position: absolute;
+    width: 4px;
+    height: 8px;
+    background: #fef08a;
+    box-shadow: 0 4px 0 #f97316;
+    pointer-events: none;
+    will-change: transform, opacity;
+    z-index: 14;
   }
 
   /* 像素彩屑与烟花粒子（由 Web Animations API 驱动） */
@@ -352,6 +465,9 @@
     .holiday-moon,
     .ny-lantern,
     .ny-spark,
+    .ny-marquee-dot,
+    .ny-redpacket-drop,
+    .ny-rocket,
     .holiday-spark,
     .holiday-toast {
       animation: none;
